@@ -8,7 +8,7 @@ import { BackendNotice } from '@/components/site/site-chrome'
 import { ButtonLink } from '@/components/ui/button'
 import { Container, Skeleton } from '@/components/ui/primitives'
 import { getCategories, getContestants, getSettings } from '@/lib/data/public'
-import { isSupabaseConfigured } from '@/lib/env'
+import { hasPublicData } from '@/lib/env'
 import { formatDateTime, getVotingPhase } from '@/lib/format'
 
 export const metadata: Metadata = {
@@ -67,7 +67,7 @@ async function Board() {
 }
 
 export default function LeaderboardPage() {
-  const configured = isSupabaseConfigured()
+  const configured = hasPublicData()
   return (
     <>
       <PageHeader

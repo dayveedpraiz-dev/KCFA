@@ -13,6 +13,30 @@ export function isSupabaseConfigured(): boolean {
   return getSupabasePublicEnv() !== null
 }
 
+/**
+ * Design-preview mode for local development ONLY.
+ *
+ * When Supabase is not connected, `KCFA_PREVIEW_DATA=1 npm run dev` renders
+ * the public pages from the poster nominees (0 votes, no invented details)
+ * so layouts can be checked. `KCFA_PREVIEW_DATA=sample-votes` adds clearly
+ * labelled sample vote numbers for testing the leaderboard layout.
+ * It can never switch on in a production build or when Supabase is set up,
+ * and nothing can be submitted while it is on.
+ */
+export function previewDataMode(): 'off' | 'zero' | 'sample-votes' {
+  if (process.env.NODE_ENV !== 'development') return 'off'
+  if (getSupabasePublicEnv() !== null) return 'off'
+  const v = process.env.KCFA_PREVIEW_DATA
+  if (v === '1') return 'zero'
+  if (v === 'sample-votes') return 'sample-votes'
+  return 'off'
+}
+
+/** True when the public pages have data to show (real backend or dev preview). */
+export function hasPublicData(): boolean {
+  return isSupabaseConfigured() || previewDataMode() !== 'off'
+}
+
 export function getSiteUrl(): string {
   const explicit = process.env.NEXT_PUBLIC_SITE_URL
   if (explicit) return explicit.replace(/\/$/, '')

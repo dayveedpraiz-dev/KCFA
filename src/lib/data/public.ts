@@ -1,6 +1,8 @@
 import 'server-only'
 import { cache } from 'react'
 import { connection } from 'next/server'
+import { previewDataMode } from '@/lib/env'
+import { previewContestants, previewPaymentAccount, previewSettings } from '@/lib/preview/fixtures'
 import { createPublicClient } from '@/lib/supabase/server'
 import type { Category, CompetitionSettings, Contestant, PublicPaymentAccount } from '@/lib/types'
 
@@ -11,7 +13,7 @@ import type { Category, CompetitionSettings, Contestant, PublicPaymentAccount } 
  */
 
 export const CONTESTANT_PUBLIC_COLUMNS =
-  'id, slug, name, real_name, category_id, short_description, bio, photo_url, social_url, is_active, is_featured, sort_order, total_votes, category:categories(id, name, slug)'
+  'id, slug, name, real_name, category_id, short_description, bio, photo_url, poster_url, social_url, is_active, is_featured, sort_order, total_votes, category:categories(id, name, slug)'
 
 class DataError extends Error {
   constructor(what: string, cause: { message: string }) {
@@ -31,6 +33,7 @@ function normalizeContestant(row: Record<string, unknown>): Contestant {
 
 export const getSettings = cache(async (): Promise<CompetitionSettings> => {
   await connection()
+  if (previewDataMode() !== 'off') return previewSettings()
   const { data, error } = await createPublicClient()
     .from('competition_settings')
     .select('*')
@@ -42,6 +45,7 @@ export const getSettings = cache(async (): Promise<CompetitionSettings> => {
 
 export const getCategories = cache(async (): Promise<Category[]> => {
   await connection()
+  if (previewDataMode() !== 'off') return []
   const { data, error } = await createPublicClient()
     .from('categories')
     .select('id, name, slug, description, sort_order, is_active')
@@ -53,6 +57,8 @@ export const getCategories = cache(async (): Promise<Category[]> => {
 
 export const getContestants = cache(async (): Promise<Contestant[]> => {
   await connection()
+  const preview = previewDataMode()
+  if (preview !== 'off') return previewContestants(preview === 'sample-votes')
   const { data, error } = await createPublicClient()
     .from('contestants')
     .select(CONTESTANT_PUBLIC_COLUMNS)
@@ -66,6 +72,8 @@ export const getContestants = cache(async (): Promise<Contestant[]> => {
 export const getContestantBySlug = cache(async (slug: string): Promise<Contestant | null> => {
   await connection()
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) return null
+  const preview = previewDataMode()
+  if (preview !== 'off') return previewContestants(preview === 'sample-votes').find((c) => c.slug === slug) ?? null
   const { data, error } = await createPublicClient()
     .from('contestants')
     .select(CONTESTANT_PUBLIC_COLUMNS)
@@ -79,6 +87,7 @@ export const getContestantBySlug = cache(async (slug: string): Promise<Contestan
 /** The bank account a visitor must pay for this contestant (null = unavailable). */
 export const getPaymentAccountFor = cache(async (contestantId: string): Promise<PublicPaymentAccount | null> => {
   await connection()
+  if (previewDataMode() !== 'off') return previewPaymentAccount(contestantId)
   const { data, error } = await createPublicClient().rpc('get_contestant_payment_account', {
     p_contestant_id: contestantId,
   })

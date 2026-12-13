@@ -20,7 +20,15 @@ const optionalTrimmed = (max: number, label: string) =>
 export const voteSubmissionSchema = z.object({
   contestantId: z.uuid('Invalid nominee'),
   quantity: z.coerce.number().int('Votes must be a whole number').positive('Choose at least 1 vote'),
-  expectedAmount: z.coerce.number().int().positive(),
+  /** What the voter says they transferred. Must equal quantity × price (checked on the server). */
+  amountTransferred: z.preprocess(
+    (v) => (typeof v === 'string' ? v.replace(/[₦,\s]/g, '').replace(/\.0+$/, '') : v),
+    z
+      .string({ error: 'Enter the amount you transferred' })
+      .regex(/^[0-9]{1,9}$/, 'Enter the amount in whole Naira, e.g. 1000')
+      .transform(Number)
+      .refine((n) => n > 0, 'Enter the amount you transferred'),
+  ),
   referenceCode: z.string().trim().toUpperCase().regex(REFERENCE_CODE_PATTERN, 'Invalid payment reference'),
   voterName: trimmed(2, 100, 'Full name'),
   voterEmail: z.string().trim().toLowerCase().pipe(z.email('Enter a valid e-mail address')),

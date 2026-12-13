@@ -26,6 +26,8 @@ export type VoteFlowProps = {
   price: number
   minVotes: number
   maxVotes: number
+  /** Dev-only design preview: everything renders, nothing can be submitted. */
+  preview?: boolean
 }
 
 const noopSubscribe = () => () => {}
@@ -119,6 +121,7 @@ function VoteFlowInner({
   price,
   minVotes,
   maxVotes,
+  preview = false,
 }: VoteFlowProps & { restore: boolean; onRestart: () => void }) {
   const storageKey = `kcfa:vote:${contestant.id}`
   const [saved] = useState(() => (restore ? readSaved(storageKey) : null))
@@ -203,9 +206,12 @@ function VoteFlowInner({
     const fd = new FormData(form)
     // Same rules the server applies, so voters see every problem at once.
     const parsed = voteSubmissionSchema.safeParse(Object.fromEntries(fd))
-    const found = parsed.success ? {} : fieldErrors(parsed.error)
+    const found: Record<string, string> = parsed.success ? {} : fieldErrors(parsed.error)
+    if (parsed.success && parsed.data.amountTransferred !== total) {
+      found.amountTransferred = `For ${plural(qty)} the amount must be exactly ${formatNaira(total)}. If you sent a different amount, contact the organisers instead of submitting.`
+    }
     if (!receipt) setReceiptError('Please upload a screenshot or PDF of your transfer receipt.')
-    if (!parsed.success || !receipt) {
+    if (Object.keys(found).length > 0 || !receipt) {
       setClientErrors(found)
       const first = Object.keys(found).find((k) => form.elements.namedItem(k)) ?? (!receipt ? 'receipt' : undefined)
       const target = first ? form.querySelector<HTMLElement>(`[name="${first}"]`) : null
@@ -417,7 +423,7 @@ function VoteFlowInner({
               app, USSD or POS.
             </p>
 
-            <div className="relative mt-8 overflow-hidden rounded-3xl border border-gold-500/35 bg-[radial-gradient(ellipse_at_top_right,rgb(224_165_42/0.22),transparent_60%),linear-gradient(140deg,#1d1d23,#0b0b0e)] p-6 shadow-[0_30px_80px_-40px_rgb(224_165_42/0.5)] sm:p-8">
+            <div className="relative mt-8 overflow-hidden rounded-3xl border border-gold-500/35 bg-[radial-gradient(ellipse_at_top_right,rgb(212_175_55/0.22),transparent_60%),linear-gradient(140deg,#1a1a1a,#0a0a0a)] p-6 shadow-[0_30px_80px_-40px_rgb(212_175_55/0.5)] sm:p-8">
               <div className="flex items-start justify-between gap-4">
                 <div className="flex items-center gap-3">
                   <span className="flex size-11 items-center justify-center rounded-xl border border-gold-500/40 bg-gold-500/10">
@@ -467,8 +473,8 @@ function VoteFlowInner({
               {[
                 <>Open your bank app and send <strong>exactly {formatNaira(total)}</strong> to the account above.</>,
                 <>
-                  Type <strong className="text-gold-200">{reference}</strong> in the narration / remark so we can match your
-                  payment quickly.
+                  In the narration / remark, type <strong className="text-gold-200">{reference}</strong>. If your bank app
+                  will not accept it, type <strong className="text-ivory">{contestant.name}</strong> instead.
                 </>,
                 <>Take a screenshot of the successful transfer receipt (or download the PDF).</>,
                 <>Come back here and tap “I have made the transfer” to upload it.</>,
@@ -521,7 +527,7 @@ function VoteFlowInner({
                 <p>{state.error}</p>
                 {state.code === 'AMOUNT_MISMATCH' && (
                   <button type="button" onClick={() => window.location.reload()} className="mt-2 font-semibold underline">
-                    Reload with the current price
+                    Reload to see the current vote price
                   </button>
                 )}
                 {state.code === 'DUPLICATE_REFERENCE' && (
@@ -542,10 +548,15 @@ function VoteFlowInner({
               </Alert>
             )}
 
+            {preview && (
+              <Alert tone="gold" className="mt-6" title="Design preview">
+                This page is running without the database, so submissions are switched off.
+              </Alert>
+            )}
+
             <form onSubmit={onSubmit} noValidate className="mt-8 space-y-6 rounded-3xl border border-white/[0.08] bg-ink-850/70 p-5 sm:p-8">
               <input type="hidden" name="contestantId" value={contestant.id} />
               <input type="hidden" name="quantity" value={validQty ? qty : ''} />
-              <input type="hidden" name="expectedAmount" value={total} />
               <input type="hidden" name="referenceCode" value={reference} />
               {/* Honeypot for bots: hidden from people and assistive tech. */}
               <div className="absolute -left-[9999px] size-px overflow-hidden" aria-hidden>
@@ -583,6 +594,30 @@ function VoteFlowInner({
               </div>
 
               <Field
+                label="Amount transferred (₦)"
+                htmlFor="amountTransferred"
+                error={errors.amountTransferred}
+                hint={`Must be exactly ${formatNaira(total)} for ${plural(validQty ? qty : 0)}, as shown on your receipt.`}
+              >
+                <div className="relative">
+                  <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center font-semibold text-gold-300" aria-hidden>
+                    ₦
+                  </span>
+                  <Input
+                    id="amountTransferred"
+                    name="amountTransferred"
+                    inputMode="numeric"
+                    autoComplete="off"
+                    required
+                    maxLength={13}
+                    placeholder={String(total)}
+                    className="pl-9 font-semibold tabular-nums"
+                    aria-invalid={Boolean(errors.amountTransferred)}
+                  />
+                </div>
+              </Field>
+
+              <Field
                 label="Bank transaction reference / session ID"
                 htmlFor="bankReference"
                 error={errors.bankReference}
@@ -614,7 +649,7 @@ function VoteFlowInner({
               </div>
 
               <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-white/10 bg-ink-950/50 p-4">
-                <input type="checkbox" name="agree" value="on" required className="mt-1 size-4 shrink-0 accent-[#e0a52a]" />
+                <input type="checkbox" name="agree" value="on" required className="mt-1 size-4 shrink-0 accent-[#d4af37]" />
                 <span className="text-sm leading-relaxed text-ivory/85">
                   I confirm I transferred <strong>{formatNaira(total)}</strong> to {account.account_name} ({account.bank_name}) for{' '}
                   {plural(validQty ? qty : 0)} for {contestant.name}, and that this receipt is genuine. I understand my votes count
@@ -635,7 +670,7 @@ function VoteFlowInner({
                   </Link>
                   .
                 </p>
-                <Button type="submit" variant="vote" size="lg" loading={pending} disabled={!validQty}>
+                <Button type="submit" variant="vote" size="lg" loading={pending} disabled={!validQty || preview}>
                   {pending ? 'Submitting…' : 'Submit for verification'}
                 </Button>
               </div>

@@ -8,14 +8,14 @@ import { ButtonLink } from '@/components/ui/button'
 import { Container, Skeleton } from '@/components/ui/primitives'
 import { VoteFlow } from '@/components/vote/vote-flow'
 import { getContestantBySlug, getPaymentAccountFor, getSettings } from '@/lib/data/public'
-import { isSupabaseConfigured } from '@/lib/env'
+import { hasPublicData, previewDataMode } from '@/lib/env'
 import { formatDateTime, getVotingPhase, whatsappLink } from '@/lib/format'
 import { isServiceRoleConfigured } from '@/lib/supabase/service'
 
 type Props = { params: Promise<{ slug: string }> }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  if (!isSupabaseConfigured()) return { title: 'Vote' }
+  if (!hasPublicData()) return { title: 'Vote' }
   const { slug } = await params
   const c = await getContestantBySlug(slug).catch(() => null)
   return {
@@ -80,7 +80,8 @@ async function VoteLoader({ params }: Props) {
   // The account is resolved in the database: a nominee with an explicit
   // assignment only ever gets that account, never the default.
   const account = await getPaymentAccountFor(contestant.id)
-  if (!account || !isServiceRoleConfigured()) {
+  const preview = previewDataMode() !== 'off'
+  if (!account || (!preview && !isServiceRoleConfigured())) {
     const wa = whatsappLink(settings.whatsapp_number, `Hello, I want to vote for ${contestant.name} on KCFA 2026.`)
     return (
       <>
@@ -122,6 +123,7 @@ async function VoteLoader({ params }: Props) {
           price={settings.vote_price}
           minVotes={settings.min_votes}
           maxVotes={settings.max_votes_per_transaction}
+          preview={preview}
         />
       </div>
     </>
@@ -149,7 +151,7 @@ export default function VotePage({ params }: Props) {
     <section className="grain relative min-h-[70vh] overflow-clip">
       <div className="pointer-events-none absolute -right-40 -top-40 size-[36rem] rounded-full bg-gold-500/[0.1] blur-[120px]" aria-hidden />
       <Container className="relative py-10 sm:py-14">
-        {isSupabaseConfigured() ? (
+        {hasPublicData() ? (
           <Suspense fallback={<VoteFallback />}>
             <VoteLoader params={params} />
           </Suspense>

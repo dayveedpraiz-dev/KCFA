@@ -71,7 +71,10 @@ function AccountForm({ account, onDone }: { account?: PaymentAccount; onDone?: (
   )
 }
 
-export function AccountList({ accounts, usage }: { accounts: PaymentAccount[]; usage: Record<string, number> }) {
+/** Nominees whose voters currently see each account (exclusive assignment or the default). */
+export type AccountUsage = Record<string, { exclusive: string[]; viaDefault: string[] }>
+
+export function AccountList({ accounts, usage }: { accounts: PaymentAccount[]; usage: AccountUsage }) {
   const [editing, setEditing] = useState<string | null>(null)
   return (
     <div className="grid gap-6 xl:grid-cols-2">
@@ -91,7 +94,9 @@ export function AccountList({ accounts, usage }: { accounts: PaymentAccount[]; u
                   </span>
                   <div>
                     <p className="font-semibold">{a.label}</p>
-                    <p className="text-xs text-smoke">{usage[a.id] ?? 0} nominee(s) assigned exclusively</p>
+                    <p className="text-xs text-smoke">
+                      {(usage[a.id]?.exclusive.length ?? 0) + (usage[a.id]?.viaDefault.length ?? 0)} active nominee(s) use this account
+                    </p>
                   </div>
                 </div>
                 <div className="flex flex-wrap justify-end gap-1.5">
@@ -118,6 +123,22 @@ export function AccountList({ accounts, usage }: { accounts: PaymentAccount[]; u
                     <dd className="text-mist">{a.notes}</dd>
                   </div>
                 )}
+                <div className="col-span-2">
+                  <dt className="text-smoke">Used by</dt>
+                  <dd className="mt-1 flex flex-wrap gap-1.5">
+                    {usage[a.id]?.exclusive.map((n) => (
+                      <Badge key={`x-${n}`} tone="gold">
+                        {n} · exclusive
+                      </Badge>
+                    ))}
+                    {usage[a.id]?.viaDefault.map((n) => (
+                      <Badge key={`d-${n}`}>{n}</Badge>
+                    ))}
+                    {!usage[a.id]?.exclusive.length && !usage[a.id]?.viaDefault.length && (
+                      <span className="text-mist">No active nominee</span>
+                    )}
+                  </dd>
+                </div>
               </dl>
               <div className="mt-5 flex flex-wrap gap-2 border-t border-white/[0.06] pt-4">
                 <Button type="button" variant="subtle" size="sm" onClick={() => setEditing(a.id)}>

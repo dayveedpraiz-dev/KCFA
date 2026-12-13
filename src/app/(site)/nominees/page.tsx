@@ -6,7 +6,7 @@ import { PageHeader } from '@/components/site/page-header'
 import { BackendNotice } from '@/components/site/site-chrome'
 import { Container, Skeleton } from '@/components/ui/primitives'
 import { getCategories, getContestants, getSettings } from '@/lib/data/public'
-import { isSupabaseConfigured } from '@/lib/env'
+import { hasPublicData } from '@/lib/env'
 import { getVotingPhase } from '@/lib/format'
 
 export const metadata: Metadata = {
@@ -50,7 +50,7 @@ export default function NomineesPage() {
       />
       <section className="py-14">
         <Container>
-          {isSupabaseConfigured() ? (
+          {hasPublicData() ? (
             <Suspense fallback={<ExplorerFallback />}>
               <NomineesLoader />
             </Suspense>

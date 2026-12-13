@@ -2,15 +2,87 @@
 
 import { ImageUp } from 'lucide-react'
 import { useRouter } from 'next/navigation'
-import { useActionState, useCallback, useEffect, useMemo, useState } from 'react'
+import { startTransition, useActionState, useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { saveContestant } from '@/app/admin/actions/contestants'
 import { useActionToast } from '@/components/admin/client'
 import { Button } from '@/components/ui/button'
 import { Alert, Field, Input, Select, Textarea, Toggle } from '@/components/ui/primitives'
+import { compressImage } from '@/lib/compress-image'
 import { slugify } from '@/lib/format'
 import { PHOTO_RULES } from '@/lib/site'
 import type { ActionResult, AdminContestant, Category, PaymentAccount } from '@/lib/types'
-import { submitWithoutReset } from '@/lib/submit-without-reset'
+
+/** Total upload budget per save (the host rejects request bodies over 4.5 MB). */
+const MAX_REQUEST_BYTES = 4 * 1024 * 1024
+
+function useObjectUrl(file: File | null) {
+  const url = useMemo(() => (file ? URL.createObjectURL(file) : null), [file])
+  useEffect(() => {
+    if (!url) return
+    return () => URL.revokeObjectURL(url)
+  }, [url])
+  return url
+}
+
+/** One image slot (photo or official poster) with preview, replace and remove. */
+function ImageSlot({
+  label,
+  name,
+  current,
+  file,
+  removed,
+  busy,
+  aspect,
+  error,
+  onPick,
+  onRemove,
+}: {
+  label: string
+  name: string
+  current: string | null
+  file: File | null
+  removed: boolean
+  busy: boolean
+  aspect: string
+  error?: string
+  onPick: (file: File | null) => void
+  onRemove: () => void
+}) {
+  const preview = useObjectUrl(file)
+  const shown = removed ? null : (preview ?? current)
+  return (
+    <div className="rounded-2xl border border-white/[0.07] bg-ink-850/70 p-5">
+      <p className="text-sm font-semibold">{label}</p>
+      <div className={`mt-3 overflow-hidden rounded-xl border border-white/10 bg-ink-950 ${aspect}`}>
+        {shown ? (
+          // eslint-disable-next-line @next/next/no-img-element -- preview of local file or stored image
+          <img src={shown} alt="" className="size-full object-cover" />
+        ) : (
+          <div className="flex size-full items-center justify-center text-sm text-smoke">No {label.toLowerCase()}</div>
+        )}
+      </div>
+      <label className="mt-3 flex cursor-pointer items-center justify-center gap-2 rounded-full border border-gold-500/40 px-4 py-2 text-sm font-semibold text-gold-200 hover:bg-gold-500/10">
+        <ImageUp className="size-4" aria-hidden />
+        {busy ? 'Preparing…' : current || file ? `Replace ${label.toLowerCase()}` : `Upload ${label.toLowerCase()}`}
+        <input
+          type="file"
+          name={name}
+          accept={PHOTO_RULES.accept}
+          className="sr-only"
+          disabled={busy}
+          onChange={(e) => onPick(e.target.files?.[0] ?? null)}
+        />
+      </label>
+      {(current || file) && !removed && (
+        <button type="button" className="mt-2 w-full text-xs font-semibold text-ember-300 hover:underline" onClick={onRemove}>
+          Remove {label.toLowerCase()}
+        </button>
+      )}
+      <p className="mt-2 text-xs text-smoke">{PHOTO_RULES.label.replace(' · portrait 4:5 works best', '')}</p>
+      {error && <p className="mt-1 text-sm text-ember-300">{error}</p>}
+    </div>
+  )
+}
 
 export function ContestantForm({
   contestant,
@@ -32,12 +104,45 @@ export function ContestantForm({
   const [short, setShort] = useState(contestant?.short_description ?? '')
   const [photo, setPhoto] = useState<File | null>(null)
   const [removePhoto, setRemovePhoto] = useState(false)
+  const [poster, setPoster] = useState<File | null>(null)
+  const [removePoster, setRemovePoster] = useState(false)
+  const [busy, setBusy] = useState<'photo' | 'poster' | null>(null)
+  const [localError, setLocalError] = useState<string | null>(null)
 
-  const preview = useMemo(() => (photo ? URL.createObjectURL(photo) : null), [photo])
-  useEffect(() => {
-    if (!preview) return
-    return () => URL.revokeObjectURL(preview)
-  }, [preview])
+  async function pick(kind: 'photo' | 'poster', f: File | null) {
+    setLocalError(null)
+    if (!f) return
+    setBusy(kind)
+    try {
+      const ready = await compressImage(f, { maxEdge: kind === 'poster' ? 1800 : 1400, skipBelowBytes: 600 * 1024 })
+      if (kind === 'photo') {
+        setPhoto(ready)
+        setRemovePhoto(false)
+      } else {
+        setPoster(ready)
+        setRemovePoster(false)
+      }
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const fd = new FormData(event.currentTarget)
+    // Send the downscaled images, not the originals picked in the inputs.
+    fd.delete('photo')
+    fd.delete('poster')
+    if (photo) fd.set('photo', photo)
+    if (poster) fd.set('poster', poster)
+    const bytes = (photo?.size ?? 0) + (poster?.size ?? 0)
+    if (bytes > MAX_REQUEST_BYTES) {
+      setLocalError('The photo and poster together are too large for one save. Save them one at a time.')
+      return
+    }
+    setLocalError(null)
+    startTransition(() => action(fd))
+  }
 
   const onSuccess = useCallback(() => {
     if (!contestant) router.push('/admin/contestants')
@@ -47,17 +152,18 @@ export function ContestantForm({
 
   const defaultAccount = accounts.find((a) => a.is_default)
   const assigned = accounts.find((a) => a.id === contestant?.payment_account_id)
-  const currentPhoto = removePhoto ? null : (preview ?? contestant?.photo_url ?? null)
 
   return (
-    <form action={action} onSubmit={submitWithoutReset(action)} className="grid gap-6 grid-cols-1 xl:grid-cols-12">
+    <form action={action} onSubmit={onSubmit} className="grid gap-6 grid-cols-1 xl:grid-cols-12">
       {contestant && <input type="hidden" name="id" value={contestant.id} />}
       <input type="hidden" name="removePhoto" value={removePhoto ? 'on' : ''} />
+      <input type="hidden" name="removePoster" value={removePoster ? 'on' : ''} />
 
       <div className="space-y-5 rounded-2xl border border-white/[0.07] bg-ink-850/70 p-5 sm:p-6 xl:col-span-8">
         {state && !state.ok && !state.fieldErrors && <Alert tone="red">{state.error}</Alert>}
+        {localError && <Alert tone="red">{localError}</Alert>}
         <div className="grid gap-5 sm:grid-cols-2">
-          <Field label="Brand / nominee name" htmlFor="name" error={errors.name}>
+          <Field label="Brand name (shown publicly)" htmlFor="name" error={errors.name}>
             <Input
               id="name"
               name="name"
@@ -85,12 +191,12 @@ export function ContestantForm({
               aria-invalid={Boolean(errors.slug)}
             />
           </Field>
-          <Field label="Person’s name" htmlFor="realName" optional error={errors.realName}>
+          <Field label="Contestant’s personal name" htmlFor="realName" optional error={errors.realName} hint="Leave empty unless supplied.">
             <Input id="realName" name="realName" maxLength={120} defaultValue={contestant?.real_name ?? ''} />
           </Field>
           <Field label="Category" htmlFor="categoryId" error={errors.categoryId}>
             <Select id="categoryId" name="categoryId" defaultValue={contestant?.category_id ?? ''}>
-              <option value="">— Uncategorised —</option>
+              <option value="">— Category to be announced —</option>
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
@@ -124,46 +230,37 @@ export function ContestantForm({
       </div>
 
       <div className="space-y-6 xl:col-span-4">
-        <div className="rounded-2xl border border-white/[0.07] bg-ink-850/70 p-5">
-          <p className="text-sm font-semibold">Photo</p>
-          <div className="mt-3 aspect-[4/5] overflow-hidden rounded-xl border border-white/10 bg-ink-950">
-            {currentPhoto ? (
-              // eslint-disable-next-line @next/next/no-img-element -- preview of local file or stored photo
-              <img src={currentPhoto} alt="" className="size-full object-cover" />
-            ) : (
-              <div className="flex size-full items-center justify-center text-sm text-smoke">No photo</div>
-            )}
-          </div>
-          <label className="mt-3 flex cursor-pointer items-center justify-center gap-2 rounded-full border border-gold-500/40 px-4 py-2 text-sm font-semibold text-gold-200 hover:bg-gold-500/10">
-            <ImageUp className="size-4" aria-hidden />
-            {contestant?.photo_url || photo ? 'Replace photo' : 'Upload photo'}
-            <input
-              type="file"
-              name="photo"
-              accept={PHOTO_RULES.accept}
-              className="sr-only"
-              onChange={(e) => {
-                const f = e.target.files?.[0] ?? null
-                setPhoto(f)
-                if (f) setRemovePhoto(false)
-              }}
-            />
-          </label>
-          {(contestant?.photo_url || photo) && !removePhoto && (
-            <button
-              type="button"
-              className="mt-2 w-full text-xs font-semibold text-ember-300 hover:underline"
-              onClick={() => {
-                setPhoto(null)
-                setRemovePhoto(true)
-              }}
-            >
-              Remove photo
-            </button>
-          )}
-          <p className="mt-2 text-xs text-smoke">{PHOTO_RULES.label}</p>
-          {errors.photo && <p className="mt-1 text-sm text-ember-300">{errors.photo}</p>}
-        </div>
+        <ImageSlot
+          label="Photo"
+          name="photo"
+          current={contestant?.photo_url ?? null}
+          file={photo}
+          removed={removePhoto}
+          busy={busy === 'photo'}
+          aspect="aspect-[4/5]"
+          error={errors.photo}
+          onPick={(f) => pick('photo', f)}
+          onRemove={() => {
+            setPhoto(null)
+            setRemovePhoto(true)
+          }}
+        />
+
+        <ImageSlot
+          label="Poster"
+          name="poster"
+          current={contestant?.poster_url ?? null}
+          file={poster}
+          removed={removePoster}
+          busy={busy === 'poster'}
+          aspect="aspect-[900/1150]"
+          error={errors.poster}
+          onPick={(f) => pick('poster', f)}
+          onRemove={() => {
+            setPoster(null)
+            setRemovePoster(true)
+          }}
+        />
 
         <div className="space-y-4 rounded-2xl border border-white/[0.07] bg-ink-850/70 p-5">
           <Toggle name="isActive" label="Visible on the site" description="Hidden nominees cannot receive votes." defaultChecked={contestant?.is_active ?? true} />
@@ -199,7 +296,7 @@ export function ContestantForm({
           )}
         </div>
 
-        <Button type="submit" variant="gold" size="lg" className="w-full" loading={pending}>
+        <Button type="submit" variant="gold" size="lg" className="w-full" loading={pending} disabled={busy !== null}>
           {contestant ? 'Save changes' : 'Add nominee'}
         </Button>
       </div>

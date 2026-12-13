@@ -43,27 +43,40 @@ export async function saveContestant(
   const v = parsed.data
   const supabase = await createSessionClient()
 
-  // Optional new photo, verified by file signature.
-  const photo = formData.get('photo')
-  let uploadedPath: string | null = null
-  let uploadedUrl: string | null = null
-  if (photo instanceof File && photo.size > 0) {
-    const file = await readUpload(photo, {
+  // Optional new photo and poster, each verified by file signature.
+  const uploaded: string[] = []
+  async function upload(
+    field: 'photo' | 'poster',
+  ): Promise<{ ok: true; path: string | null; url: string | null } | { ok: false; error: string; field: string }> {
+    const value = formData.get(field)
+    if (!(value instanceof File) || value.size === 0) return { ok: true, path: null, url: null }
+    const file = await readUpload(value, {
       maxBytes: PHOTO_RULES.maxBytes,
       allowed: ['image/jpeg', 'image/png', 'image/webp'],
-      label: 'photo',
+      label: field,
     })
-    if (!file.ok) return { ok: false, error: file.error, fieldErrors: { photo: file.error } }
-    uploadedPath = `${v.slug}-${randomUUID().slice(0, 8)}.${file.type.ext}`
-    const { error: upErr } = await supabase.storage.from(BUCKET).upload(uploadedPath, file.bytes, {
+    if (!file.ok) return { ok: false, error: file.error, field }
+    const path = `${field === 'poster' ? 'posters/' : ''}${v.slug}-${randomUUID().slice(0, 8)}.${file.type.ext}`
+    const { error: upErr } = await supabase.storage.from(BUCKET).upload(path, file.bytes, {
       contentType: file.type.mime,
       cacheControl: '31536000',
       upsert: false,
     })
-    if (upErr) return { ok: false, error: `Photo upload failed: ${friendlyDbError(upErr)}` }
-    uploadedUrl = supabase.storage.from(BUCKET).getPublicUrl(uploadedPath).data.publicUrl
+    if (upErr) return { ok: false, error: `${field === 'poster' ? 'Poster' : 'Photo'} upload failed: ${friendlyDbError(upErr)}`, field }
+    uploaded.push(path)
+    return { ok: true, path, url: supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl }
   }
+  const photoUpload = await upload('photo')
+  if (!photoUpload.ok) return { ok: false, error: photoUpload.error, fieldErrors: { photo: photoUpload.error } }
+  const posterUpload = await upload('poster')
+  if (!posterUpload.ok) {
+    if (uploaded.length) await supabase.storage.from(BUCKET).remove(uploaded)
+    return { ok: false, error: posterUpload.error, fieldErrors: { poster: posterUpload.error } }
+  }
+  const uploadedPath = photoUpload.path
+  const uploadedUrl = photoUpload.url
   const removePhoto = formBool(formData, 'removePhoto')
+  const removePoster = formBool(formData, 'removePoster')
 
   const row: Record<string, unknown> = {
     name: v.name,
@@ -87,11 +100,20 @@ export async function saveContestant(
     row.photo_url = null
     row.photo_path = null
   }
+  if (posterUpload.url) {
+    row.poster_url = posterUpload.url
+    row.poster_path = posterUpload.path
+  } else if (removePoster) {
+    row.poster_url = null
+    row.poster_path = null
+  }
 
   let previousPath: string | null = null
+  let previousPosterPath: string | null = null
   if (id) {
-    const { data: existing } = await supabase.from('contestants').select('photo_path').eq('id', id).maybeSingle()
+    const { data: existing } = await supabase.from('contestants').select('photo_path, poster_path').eq('id', id).maybeSingle()
     previousPath = (existing?.photo_path as string | null) ?? null
+    previousPosterPath = (existing?.poster_path as string | null) ?? null
   }
 
   const result = id
@@ -99,14 +121,18 @@ export async function saveContestant(
     : await supabase.from('contestants').insert(row).select('id').single()
 
   if (result.error) {
-    if (uploadedPath) await supabase.storage.from(BUCKET).remove([uploadedPath])
+    if (uploaded.length) await supabase.storage.from(BUCKET).remove(uploaded)
     const message = friendlyDbError(result.error)
     return { ok: false, error: message, fieldErrors: message.includes('slug') ? { slug: message } : undefined }
   }
 
-  if (previousPath && (uploadedPath || removePhoto)) {
-    await supabase.storage.from(BUCKET).remove([previousPath])
-  }
+  // Only files this app uploaded have a storage path; seeded images
+  // (/nominees/…, /posters/…) live in the site's public folder.
+  const stale = [
+    previousPath && (uploadedPath || removePhoto) ? previousPath : null,
+    previousPosterPath && (posterUpload.path || removePoster) ? previousPosterPath : null,
+  ].filter((x): x is string => Boolean(x))
+  if (stale.length) await supabase.storage.from(BUCKET).remove(stale)
   afterMutation()
   return { ok: true, message: id ? 'Nominee updated.' : 'Nominee added.', data: { id: result.data.id as string } }
 }
@@ -128,7 +154,7 @@ export async function deleteContestant(id: string): Promise<ActionResult> {
   if (!auth.ok) return auth
   if (!isUuid(id)) return { ok: false, error: 'Invalid nominee.' }
   const supabase = await createSessionClient()
-  const { data: existing } = await supabase.from('contestants').select('photo_path').eq('id', id).maybeSingle()
+  const { data: existing } = await supabase.from('contestants').select('photo_path, poster_path').eq('id', id).maybeSingle()
   const { error } = await supabase.from('contestants').delete().eq('id', id)
   if (error) {
     if (error.code === '23503') {
@@ -139,7 +165,8 @@ export async function deleteContestant(id: string): Promise<ActionResult> {
     }
     return { ok: false, error: friendlyDbError(error) }
   }
-  if (existing?.photo_path) await supabase.storage.from(BUCKET).remove([existing.photo_path as string])
+  const files = [existing?.photo_path, existing?.poster_path].filter((x): x is string => typeof x === 'string' && x !== '')
+  if (files.length) await supabase.storage.from(BUCKET).remove(files)
   afterMutation()
   return { ok: true, message: 'Nominee deleted.' }
 }

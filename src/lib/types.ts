@@ -43,6 +43,8 @@ export type Contestant = {
   short_description: string | null
   bio: string | null
   photo_url: string | null
+  /** Official KCFA 2026 nominee poster, when supplied. */
+  poster_url: string | null
   social_url: string | null
   is_active: boolean
   is_featured: boolean
@@ -53,6 +55,7 @@ export type Contestant = {
 
 export type AdminContestant = Contestant & {
   photo_path: string | null
+  poster_path: string | null
   payment_account_id: string | null
   created_at: string
   updated_at: string

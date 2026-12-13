@@ -5,6 +5,7 @@ import { Suspense } from 'react'
 import {
   CountdownBand,
   FeaturedNominees,
+  HeroPosters,
   HeroStatus,
   HeroStatusFallback,
   HeroTopThree,
@@ -20,10 +21,27 @@ import { BackendNotice } from '@/components/site/site-chrome'
 import { ButtonLink } from '@/components/ui/button'
 import { Container, Eyebrow, SectionHeading, Skeleton } from '@/components/ui/primitives'
 import { FAQS, VOTE_STEPS } from '@/lib/content'
-import { isSupabaseConfigured } from '@/lib/env'
+import { cn } from '@/lib/cn'
+import { hasPublicData } from '@/lib/env'
+
+/** The star trophy from the KCFA poster, blended into the black page. */
+function HeroTrophy({ className }: { className?: string }) {
+  return (
+    <div className={cn('relative mx-auto aspect-[476/686] w-full max-w-[22rem] animate-float lg:max-w-none', className)}>
+      <div className="absolute inset-[12%] rounded-full bg-gold-400/30 blur-[80px]" aria-hidden />
+      <Image
+        src="/brand/trophy.jpg"
+        alt="KCFA 2026 golden star trophy"
+        fill
+        sizes="(min-width: 1024px) 38vw, 80vw"
+        className="object-contain mix-blend-lighten [mask-image:radial-gradient(ellipse_60%_56%_at_55%_45%,black_50%,transparent_96%)]"
+      />
+    </div>
+  )
+}
 
 export default function HomePage() {
-  const configured = isSupabaseConfigured()
+  const configured = hasPublicData()
   return (
     <>
       {/* ---------------------------------------------------------- Hero */}
@@ -73,24 +91,19 @@ export default function HomePage() {
           </div>
 
           <div className="relative lg:col-span-5">
-            <div className="relative mx-auto aspect-[476/686] w-full max-w-[22rem] animate-float lg:max-w-none">
-              <div className="absolute inset-[12%] rounded-full bg-gold-400/30 blur-[80px]" aria-hidden />
-              <Image
-                src="/brand/trophy.jpg"
-                alt="KCFA 2026 golden star trophy"
-                fill
-                loading="eager"
-                fetchPriority="high"
-                sizes="(min-width: 1024px) 38vw, 80vw"
-                className="object-contain [mask-image:radial-gradient(ellipse_62%_58%_at_55%_45%,black_55%,transparent_100%)]"
-              />
-            </div>
-            {configured && (
-              <div className="relative -mt-24 ml-auto w-full max-w-xs sm:-mt-32 lg:absolute lg:-bottom-4 lg:-left-10 lg:mt-0">
-                <Suspense fallback={<Skeleton className="h-64 w-full rounded-2xl" />}>
-                  <HeroTopThree />
+            {configured ? (
+              <>
+                <Suspense fallback={<Skeleton className="mx-auto aspect-[900/1150] w-[78%] max-w-[23rem] rounded-[1.1rem]" />}>
+                  <HeroPosters />
                 </Suspense>
-              </div>
+                <div className="relative mx-auto mt-8 w-full max-w-xs lg:absolute lg:-bottom-2 lg:-left-12 lg:mt-0">
+                  <Suspense fallback={null}>
+                    <HeroTopThree />
+                  </Suspense>
+                </div>
+              </>
+            ) : (
+              <HeroTrophy />
             )}
           </div>
         </Container>
@@ -114,12 +127,17 @@ export default function HomePage() {
               description={
                 <>
                   <p>
-                    The Kogi Creative Frame Award (KCFA) 2026 is the Artistry, Pixels &amp; Frames community’s celebration
-                    of the photographers, frame makers and visual storytellers building Kogi State’s creative economy.
+                    KCFA – Kogi Creative Frame Award 2026 is organised by Artistry, Pixels &amp; Frames (APF Community) to
+                    celebrate the creative brands of Kogi State.
                   </p>
                   <p className="mt-4">
-                    The public decides the winners. Every vote is backed by a verified bank transfer, so the leaderboard
-                    reflects genuine support — nothing else.
+                    The public votes at ₦100 per vote, and every vote is backed by a bank transfer that an administrator
+                    has verified — so the leaderboard reflects genuine support.
+                  </p>
+                  <p className="mt-6">
+                    <Link href="/about" className="font-semibold text-gold-300 underline-offset-4 hover:underline">
+                      About APF and the award →
+                    </Link>
                   </p>
                 </>
               }
@@ -244,7 +262,7 @@ export default function HomePage() {
         <Container>
           <div
             data-reveal
-            className="grain relative overflow-hidden rounded-[2rem] border border-gold-500/25 bg-[radial-gradient(ellipse_at_top_right,rgb(224_165_42/0.25),transparent_55%),linear-gradient(135deg,#18181d,#09090b)] px-8 py-16 text-center sm:px-16"
+            className="grain relative overflow-hidden rounded-[2rem] border border-gold-500/25 bg-[radial-gradient(ellipse_at_top_right,rgb(212_175_55/0.25),transparent_55%),linear-gradient(135deg,#171717,#050505)] px-8 py-16 text-center sm:px-16"
           >
             <p className="font-serif text-2xl italic text-gold-200">Your vote is their frame of fame.</p>
             <h2 className="mx-auto mt-4 max-w-3xl font-display text-5xl uppercase leading-[0.95] sm:text-7xl">

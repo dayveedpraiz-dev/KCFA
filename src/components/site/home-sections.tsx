@@ -2,6 +2,7 @@ import { ArrowRight, Trophy } from 'lucide-react'
 import Link from 'next/link'
 import { NomineeCard, NomineePhoto } from '@/components/site/nominee-card'
 import { LiveLeaderboard } from '@/components/site/live-leaderboard'
+import { PosterDeck } from '@/components/site/poster-deck'
 import { Star } from '@/components/site/icons'
 import { ButtonLink } from '@/components/ui/button'
 import { Countdown } from '@/components/ui/client'
@@ -37,9 +38,24 @@ export function HeroStatusFallback() {
   return <Skeleton className="h-10 w-72 rounded-full" />
 }
 
+// ---------------------------------------------- Hero poster deck
+export async function HeroPosters() {
+  const contestants = await getContestants()
+  const posters = [...contestants]
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .flatMap((c) => {
+      const src = c.poster_url ?? c.photo_url
+      return src ? [{ slug: c.slug, name: c.name, src }] : []
+    })
+  if (posters.length === 0) return null
+  return <PosterDeck posters={posters} priority />
+}
+
 // ------------------------------------------------ Hero live top three
 export async function HeroTopThree() {
   const [contestants, settings] = await Promise.all([getContestants(), getSettings()])
+  // Nothing to rank until the first payment is approved.
+  if (!contestants.some((c) => c.total_votes > 0)) return null
   const top = rankContestants(contestants).slice(0, 3)
   return (
     <div className="rounded-2xl border border-gold-500/25 bg-ink-950/80 p-4 shadow-2xl backdrop-blur-xl">
@@ -102,7 +118,10 @@ export async function StatsStrip() {
   const totalVotes = contestants.reduce((s, c) => s + c.total_votes, 0)
   const stats = [
     { value: formatNumber(contestants.length), label: 'Nominees' },
-    { value: formatNumber(categories.filter((c) => c.is_active).length), label: 'Categories' },
+    (() => {
+      const n = categories.filter((c) => c.is_active).length
+      return n > 0 ? { value: formatNumber(n), label: 'Categories' } : { value: 'TBA', label: 'Categories' }
+    })(),
     { value: formatNumber(totalVotes), label: 'Verified votes' },
     { value: formatNaira(settings.vote_price), label: 'Per vote' },
   ]

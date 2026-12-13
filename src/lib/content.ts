@@ -9,7 +9,7 @@ export const VOTE_STEPS = [
   },
   {
     title: 'Transfer the exact amount',
-    body: 'Send the exact total to the bank account shown for that nominee, using your unique payment reference as the narration.',
+    body: 'Send the exact total to the bank account shown for that nominee. Use your unique payment reference (or the nominee’s name) as the narration.',
   },
   {
     title: 'Upload your receipt',
@@ -28,7 +28,7 @@ export const FAQS: { q: string; a: string }[] = [
   },
   {
     q: 'Why do I need a payment reference?',
-    a: 'Your unique reference (for example KCFA-7Q2M9XKD) helps the verification team match your transfer to your submission. Type it in the narration/remark field of your transfer and keep it to track your vote.',
+    a: 'Your unique reference (for example KCFA-7Q2M9XKD) helps the verification team match your transfer to your submission. Type it in the narration/remark field of your transfer — if your bank app will not accept it, type the nominee’s name instead — and keep it to track your vote.',
   },
   {
     q: 'When will my votes show on the leaderboard?',
@@ -41,6 +41,10 @@ export const FAQS: { q: string; a: string }[] = [
   {
     q: 'What should I enter as the transaction reference?',
     a: 'Use the transaction reference, transaction ID or session ID printed on your bank or app receipt. Each bank transfer can only be submitted once.',
+  },
+  {
+    q: 'What if I transferred the wrong amount?',
+    a: 'The amount you enter must equal the number of votes × ₦100 (for example 10 votes = ₦1,000). If you sent a different amount, do not submit the form — contact the organisers with your receipt so they can advise you.',
   },
   {
     q: 'My payment was rejected. What can I do?',

@@ -11,23 +11,25 @@ Voters pay **₦100 per vote** by direct bank transfer, upload their receipt, an
 ## What's included
 
 **Public site**
-- Home: hero, countdown to the close of voting, featured nominees, how to vote, live top 3, calls to action.
-- Nominees: grid with search and category filter, plus a profile page for each nominee with a share button.
-- Voting: four steps (choose quantity → pay → upload receipt → confirm). The total is calculated automatically, invalid or zero quantities are refused, and each submission gets a unique reference code.
+- Home: hero with the nominees' official posters, countdown to the close of voting (once dates are set), nominees, how to vote, live top 3 (once votes exist), calls to action.
+- Nominees: grid with search and category filter, plus a profile page for each nominee with their official poster and a share button.
+- Voting: four steps (choose quantity → pay → upload receipt → confirm). The total is calculated on the server, invalid or zero quantities are refused, the voter must type the amount they transferred (it must equal the total), and each submission gets a unique reference code.
+- About APF and Contact pages. Facts the organisers have not supplied yet (categories, bios, dates, contact details) show clearly labelled placeholders such as "Category to be announced"; nothing is invented.
 - Track my vote: voters check the status of a payment with their reference code and e-mail.
 - Leaderboard: updates live (Supabase Realtime, with a 30-second fallback). The top 3 are highlighted and the view can be filtered by category.
 - How to vote, FAQ, voting terms and privacy policy pages, a WhatsApp help button, and notices when voting is closed or results are published.
-- Responsive on phones, tablets and desktops, with loading, empty and error states and toast messages.
+- Brand palette: black #050505, gold #D4AF37 / deep gold #A77B19, white, red #E50914.
+- Responsive on phones, tablets and desktops (checked at 375, 768, 1024 and 1440 px), with loading, empty, 404 and error states and toast messages.
 
 **Admin dashboard** (`/admin`)
-- Overview: pending payments, approved votes, verified revenue, a 14-day chart of approvals, the top nominees and the oldest payments waiting for review.
+- Overview: pending payments, approved votes, verified revenue, nominee and payment counts, a 14-day chart of approvals, the top nominees, the oldest payments waiting for review and the most recent transactions.
 - Payments: pending / approved / rejected queues with search.
   - Each payment opens with its receipt (private, behind a signed link) next to the account it was paid into.
   - Approve, or reject with a reason.
   - Duplicate bank references are flagged.
-- Nominees: add, edit and remove nominees and their photos, mark them featured, hide them, and assign each one a payment account.
+- Nominees: add, edit and remove nominees with their brand name, optional personal name, photo and official poster; mark them featured, hide them, and (super admin) assign each one a payment account. Images are downscaled in the browser before upload.
 - Categories: add, edit, reorder and remove categories.
-- Bank accounts (super admin): manage the accounts, choose the default, and choose which nominee pays into which account.
+- Bank accounts (super admin): manage the accounts, choose the default, see which nominees each account serves, and choose which nominee pays into which account.
 - Results: rankings overall and per category; CSV export of the leaderboard and of approved transactions; open or close voting and set its dates; publish final results.
 - Settings (super admin): competition name, tagline and announcement bar, vote price, minimum and maximum votes per payment, WhatsApp and contact details, social links.
 - Administrators (super admin): add admins with a temporary password, change roles, suspend or remove admins.
@@ -42,7 +44,7 @@ Voters pay **₦100 per vote** by direct bank transfer, upload their receipt, an
    - **Every other nominee:** OPay · 8111234190 · Omale Armstrong O. (the default account)
 
    The server works out which account to show. Visitors never see the full list of accounts, and no page ever shows both.
-3. The voter transfers the money and enters their name, e-mail and the bank's transaction reference, then uploads a screenshot or PDF of the receipt.
+3. The voter transfers the money (narration: their KCFA reference code, or the nominee's name if the bank app refuses it), then enters their name, e-mail, the bank's transaction reference and **the amount transferred**, and uploads a screenshot or PDF of the receipt. The server refuses the submission if the amount is not exactly quantity × the current price.
 4. The submission is saved as **pending**, together with a snapshot of the account it was meant for. **Submitting adds no votes.**
 5. An admin checks the transfer against that account's bank statement.
    - **Approve:** adds the votes exactly once.
@@ -68,9 +70,12 @@ src/
   lib/                 Supabase clients, auth checks, data access, validation
 supabase/
   migrations/          schema, RLS policies, functions, triggers, storage buckets
-  seed.sql             bank accounts, categories and the six nominees
+  seed.sql             the two bank accounts and the seven official nominees (0 votes)
+public/nominees, public/posters  nominee photos and official posters (from the supplied posters)
 scripts/create-admin.mjs  creates the first super admin
+scripts/dev-preview.mjs   local design preview without a database (see below)
 tests/db/              database tests (run locally on PGlite)
+docs/                  project plan and QA report
 ```
 
 ---
@@ -79,16 +84,18 @@ tests/db/              database tests (run locally on PGlite)
 
 You need **Node.js 20.9 or newer** and a free [Supabase](https://supabase.com) project.
 
+**Step-by-step guide: [docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md).** After filling in `.env.local`, run `npm run check:supabase` to confirm the connection really works.
+
 ### 1. Create the database
 
 1. In Supabase, create a new project.
-2. Open **SQL Editor** and run the whole of `supabase/migrations/20261212000000_init.sql`.
-   - This creates the tables, row-level security policies, functions, triggers and audit log.
-   - It also creates two storage buckets: a public one for nominee photos and a private one for receipts.
-   - It turns on Realtime for the leaderboard.
-3. Run `supabase/seed.sql` to add the two bank accounts, the two categories and the six nominees, all with 0 votes.
+2. Open **SQL Editor**, paste the whole of **`KCFA-database-setup.sql`** (in the folder above this project) and run it once. It is the two migrations plus the seed in one file:
+   - `supabase/migrations/20261212000000_init.sql`: tables, row-level security policies, functions, triggers, audit log, two storage buckets (public nominee photos, private receipts) and Realtime for the leaderboard.
+   - `supabase/migrations/20261213000000_posters_and_safe_defaults.sql`: poster columns, column documentation, and voting closed by default.
+   - `supabase/seed.sql`: the two bank accounts (OPay default; Moniepoint for StrongXMedia only) and the seven nominees from the posters, all with 0 votes and no category or bio.
 
-   If you use the Supabase CLI instead, `supabase db push` applies the migration; run the seed separately.
+   If you prefer, run the three files yourself in that order, or use the Supabase CLI (`supabase db push`, then the seed). **A project that already ran an earlier version** should run only the migrations it has not applied yet, then `seed.sql` (it is safe to re-run).
+3. Voting starts **closed**. Open it from **Results → Voting window** when you are ready.
 
 ### 2. Lock down sign-ups
 
@@ -138,7 +145,7 @@ The site runs at http://localhost:3000 and the dashboard at http://localhost:300
 ## Running the competition
 
 **Before voting opens**
-- Check every nominee: name, category, description and photo. The descriptions and the two category names are **starter content** taken from the nominee posters, so confirm them with the organisers.
+- Check every nominee's brand name, photo and poster. Categories, bios and personal names were **not supplied**, so none were invented: add the categories under **Categories**, then set each nominee's category and bio. Until then the site says "Category to be announced" and "Biography not yet supplied".
 - Under **Bank accounts**, check that StrongXMedia shows Moniepoint and everyone else uses the OPay default.
 - Under **Settings**, set the WhatsApp number, contact details and social links. The WhatsApp button stays hidden until a number is set.
 - Under **Results → Voting window**, set the closing date and time (West Africa Time) and switch on **Accept new votes**.
@@ -184,7 +191,7 @@ The last active super admin can't be removed or demoted. The database enforces t
   - They can't read bank accounts, transactions, other voters' details or the audit log.
   - Submissions and status checks go through database functions that return only what is needed.
 - **Receipts are kept in a private bucket.**
-  - Only the server uploads them, after checking the file type and size: images or PDF, up to 5 MB.
+  - Only the server uploads them, after checking the file signature and size: images or PDF, up to 4 MB (large photos are downscaled in the browser first).
   - Admins view them through short-lived signed links.
 - **The service-role key stays on the server**, in `server-only` modules, and is never sent to the browser.
 - **Admin access is checked at every layer:**
@@ -204,11 +211,15 @@ The last active super admin can't be removed or demoted. The database enforces t
 | `npm run build` / `npm start` | Production build and server |
 | `npm run lint` | ESLint |
 | `npm run typecheck` | TypeScript check |
-| `npm run test:db` | Runs the database tests: the real migration loaded into an in-memory Postgres (PGlite), no Supabase needed. Covers RLS, approval, duplicate references, account separation, locking and auditing. |
+| `npm run dev:preview` | **Local design preview only.** Runs `next dev` with the seven nominees from built-in fixtures (0 votes) so the design can be reviewed without a database. Add `-- sample-votes` for invented vote numbers to test the leaderboard layout. A red banner marks every page; submitting is disabled; it cannot run in production (`NODE_ENV` must be `development` and Supabase must be unset). |
+| `npm run test:db` | Runs the database tests: all migrations and the seed loaded into an in-memory Postgres (PGlite), no Supabase needed. Covers RLS, approval, duplicate references, account separation (incl. StrongXMedia), locking, the voting window, nominee CRUD, storage policies and auditing. Set `KCFA_DB_SETUP_FILE=../KCFA-database-setup.sql` to test the combined setup file instead. |
 | `npm run create-admin -- --email … [--name …] [--role admin] [--reset-password]` | Create or promote an admin, or reset their password |
+| `npm run check:supabase` | Read-only connection check: key types (and no secret key in a public variable), database reachable, 7 nominees, correct bank account per nominee, private tables hidden from visitors, sign-ups off, receipts bucket private, admin exists. Never prints keys. |
 
 ## Limits of this version
 
 - **Payment checking is manual.** This version uses direct bank transfers as requested, with no Paystack or Flutterwave. Nothing reads the bank statements automatically, so an admin must check each transfer.
 - **No e-mails to voters.** They follow their payment on the **Track my vote** page using their reference code.
+- **No two-factor sign-in for admins.** Use strong, unique passwords; Supabase Auth applies its own sign-in rate limits.
+- **Poster narration:** the StrongXMedia poster shows the correct Moniepoint account, but its narration example reads "(Armstrong)", the first name of the OPay account holder, apparently copied from another poster. The website tells voters to type their KCFA reference code (or the nominee's name) instead; the organisers may want to correct the poster.
 - **Admin passwords:** an admin changes their own password under **My account**. If an admin forgets theirs, the technical owner resets it with `npm run create-admin -- --email … --reset-password`.

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { AccountList, AssignmentRow } from '@/components/admin/account-manager'
+import { AccountList, AssignmentRow, type AccountUsage } from '@/components/admin/account-manager'
 import { AdminPageHeader, Panel, SuperAdminOnly } from '@/components/admin/ui'
 import { Alert, Badge } from '@/components/ui/primitives'
 import { requireAdminPage } from '@/lib/auth'
@@ -20,8 +20,12 @@ export default async function AccountsPage() {
   const [accounts, contestants] = await Promise.all([listPaymentAccounts(), listAdminContestants()])
   const byId = new Map(accounts.map((a) => [a.id, a]))
   const defaultAccount = accounts.find((a) => a.is_default) ?? null
-  const usage: Record<string, number> = {}
-  for (const c of contestants) if (c.payment_account_id) usage[c.payment_account_id] = (usage[c.payment_account_id] ?? 0) + 1
+  const usage: AccountUsage = Object.fromEntries(accounts.map((a) => [a.id, { exclusive: [], viaDefault: [] }]))
+  for (const c of contestants) {
+    if (!c.is_active) continue
+    if (c.payment_account_id) usage[c.payment_account_id]?.exclusive.push(c.name)
+    else if (defaultAccount) usage[defaultAccount.id]?.viaDefault.push(c.name)
+  }
 
   const problems = contestants.filter((c) => {
     if (!c.is_active) return false

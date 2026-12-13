@@ -37,7 +37,7 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  themeColor: '#09090b',
+  themeColor: '#050505',
   colorScheme: 'dark',
 }
 
@@ -51,7 +51,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           position="top-center"
           richColors
           toastOptions={{
-            style: { background: '#131317', border: '1px solid rgb(224 165 42 / 0.25)', color: '#f7f4ed' },
+            style: { background: '#111111', border: '1px solid rgb(212 175 55 / 0.25)', color: '#ffffff' },
           }}
         />
         <Suspense fallback={null}>

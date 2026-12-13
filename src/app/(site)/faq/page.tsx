@@ -6,7 +6,7 @@ import { ButtonLink } from '@/components/ui/button'
 import { Container } from '@/components/ui/primitives'
 import { FAQS } from '@/lib/content'
 import { getSettings } from '@/lib/data/public'
-import { isSupabaseConfigured } from '@/lib/env'
+import { hasPublicData } from '@/lib/env'
 import { whatsappLink } from '@/lib/format'
 
 export const metadata: Metadata = {
@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 }
 
 async function ContactCta() {
-  if (!isSupabaseConfigured()) return null
+  if (!hasPublicData()) return null
   const settings = await getSettings().catch(() => null)
   const wa = whatsappLink(settings?.whatsapp_number, 'Hello, I have a question about KCFA 2026 voting.')
   if (!wa && !settings?.contact_email) return null

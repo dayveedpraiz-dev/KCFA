@@ -1,5 +1,5 @@
 import { Suspense } from 'react'
-import { SiteFooter, SiteFooterLoader, VotingStatusRibbon, WhatsAppButton } from '@/components/site/site-chrome'
+import { PreviewBanner, SiteFooter, SiteFooterLoader, VotingStatusRibbon, WhatsAppButton } from '@/components/site/site-chrome'
 import { SiteHeader, SiteHeaderWithPath } from '@/components/site/site-header'
 
 export default function SiteLayout({ children }: { children: React.ReactNode }) {
@@ -11,6 +11,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
       >
         Skip to content
       </a>
+      <PreviewBanner />
       <Suspense fallback={null}>
         <VotingStatusRibbon />
       </Suspense>

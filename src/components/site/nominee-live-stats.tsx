@@ -40,7 +40,7 @@ export function NomineeLiveStats({ initial, contestantId }: { initial: Contestan
       </div>
       <div className="bg-ink-900 px-4 py-5">
         <p className="text-[0.7rem] font-bold uppercase tracking-[0.25em] text-smoke">Share</p>
-        <p className="mt-2 font-display text-4xl leading-none text-ivory sm:text-5xl">{share}%</p>
+        <p className="mt-2 font-display text-4xl leading-none text-ivory sm:text-5xl">{total > 0 ? `${share}%` : '—'}</p>
       </div>
     </div>
   )

@@ -5,33 +5,12 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Spinner } from '@/components/ui/button'
 import { cn } from '@/lib/cn'
 import { RECEIPT_RULES } from '@/lib/site'
+import { compressImage } from '@/lib/compress-image'
 
 const ALLOWED = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf']
 const MAX_EDGE = 2000
 
 /** Shrink large photos/screenshots in the browser so uploads stay fast on mobile data. */
-async function compressImage(file: File): Promise<File> {
-  if (file.type === 'application/pdf' || file.size < 900 * 1024) return file
-  try {
-    const bitmap = await createImageBitmap(file)
-    const scale = Math.min(1, MAX_EDGE / Math.max(bitmap.width, bitmap.height))
-    const canvas = document.createElement('canvas')
-    canvas.width = Math.round(bitmap.width * scale)
-    canvas.height = Math.round(bitmap.height * scale)
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return file
-    ctx.fillStyle = '#ffffff'
-    ctx.fillRect(0, 0, canvas.width, canvas.height)
-    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
-    bitmap.close()
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.86))
-    if (!blob || blob.size >= file.size) return file
-    return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' })
-  } catch {
-    return file
-  }
-}
-
 export function ReceiptDropzone({
   file,
   onChange,
@@ -65,7 +44,7 @@ export function ReceiptDropzone({
       return
     }
     setBusy(true)
-    const ready = await compressImage(picked)
+    const ready = picked.type === 'application/pdf' ? picked : await compressImage(picked, { maxEdge: MAX_EDGE })
     setBusy(false)
     if (ready.size > RECEIPT_RULES.maxBytes) {
       setLocalError('This file is larger than 4 MB. Take a screenshot of the receipt instead.')

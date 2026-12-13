@@ -10,9 +10,9 @@ const base =
 
 const variants: Record<Variant, string> = {
   vote:
-    'bg-ember-500 text-white shadow-[0_10px_30px_-10px_rgb(229_32_46/0.7)] hover:bg-ember-400 hover:shadow-[0_14px_40px_-10px_rgb(229_32_46/0.85)] active:scale-[0.98]',
+    'bg-ember-500 text-white shadow-[0_10px_30px_-10px_rgb(229_9_20/0.7)] hover:bg-ember-400 hover:shadow-[0_14px_40px_-10px_rgb(229_9_20/0.85)] active:scale-[0.98]',
   gold:
-    'bg-gradient-to-b from-gold-300 via-gold-500 to-gold-600 text-ink-950 shadow-[0_10px_30px_-12px_rgb(224_165_42/0.8)] hover:brightness-110 active:scale-[0.98]',
+    'bg-gradient-to-b from-gold-300 via-gold-500 to-gold-600 text-ink-950 shadow-[0_10px_30px_-12px_rgb(212_175_55/0.8)] hover:brightness-110 active:scale-[0.98]',
   outline:
     'border border-gold-500/50 text-gold-200 hover:border-gold-400 hover:bg-gold-500/10 hover:text-gold-100',
   ghost: 'text-ivory/80 hover:bg-white/5 hover:text-ivory',

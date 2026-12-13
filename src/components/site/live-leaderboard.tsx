@@ -9,6 +9,7 @@ import { AnimatedNumber } from '@/components/ui/client'
 import { LiveDot } from '@/components/ui/primitives'
 import { cn } from '@/lib/cn'
 import { rankContestants } from '@/lib/format'
+import { PLACEHOLDER } from '@/lib/site'
 import type { Category, Contestant, RankedContestant } from '@/lib/types'
 
 const PODIUM_STYLE = {
@@ -38,7 +39,7 @@ function Podium({ top, leaderVotes, final }: { top: RankedContestant[]; leaderVo
             <div
               className={cn(
                 'relative overflow-hidden rounded-3xl border border-white/[0.08] bg-ink-850 p-5 text-center transition-transform duration-500 group-hover:-translate-y-1',
-                isFirst && 'border-gold-500/40 shadow-[0_40px_80px_-30px_rgb(224_165_42/0.45)]',
+                isFirst && 'border-gold-500/40 shadow-[0_40px_80px_-30px_rgb(212_175_55/0.45)]',
               )}
             >
               {isFirst && <div className="pointer-events-none absolute inset-x-0 -top-24 mx-auto h-48 w-48 rounded-full bg-gold-500/25 blur-3xl" aria-hidden />}
@@ -79,8 +80,8 @@ function Podium({ top, leaderVotes, final }: { top: RankedContestant[]; leaderVo
 }
 
 function Row({ c, leaderVotes, total }: { c: RankedContestant; leaderVotes: number; total: number }) {
-  const pct = leaderVotes > 0 ? Math.max(2, (c.total_votes / leaderVotes) * 100) : 0
-  const share = total > 0 ? ((c.total_votes / total) * 100).toFixed(1) : '0.0'
+  const pct = leaderVotes > 0 && c.total_votes > 0 ? Math.max(2, (c.total_votes / leaderVotes) * 100) : 0
+  const share = total > 0 ? ((c.total_votes / total) * 100).toFixed(1) : null
   return (
     <li>
       <Link
@@ -94,8 +95,11 @@ function Row({ c, leaderVotes, total }: { c: RankedContestant; leaderVotes: numb
           <NomineePhoto contestant={c} sizes="56px" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-semibold text-ivory group-hover:text-gold-100">{c.name}</span>
-          <span className="block truncate text-xs text-smoke">{c.category?.name ?? 'Nominee'}</span>
+          <span className="block truncate font-semibold text-ivory group-hover:text-gold-100">
+            {c.name}
+            {c.real_name && <span className="font-normal text-mist"> · {c.real_name}</span>}
+          </span>
+          <span className="block truncate text-xs text-smoke">{c.category?.name ?? PLACEHOLDER.category}</span>
           <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-white/[0.06]">
             <span
               className="block h-full rounded-full bg-gradient-to-r from-gold-700 via-gold-500 to-gold-300 transition-[width] duration-1000 ease-out-expo"
@@ -107,7 +111,7 @@ function Row({ c, leaderVotes, total }: { c: RankedContestant; leaderVotes: numb
           <span className="block font-display text-xl text-ivory sm:text-2xl">
             <AnimatedNumber value={c.total_votes} />
           </span>
-          <span className="block text-[0.65rem] text-smoke">{share}% of votes</span>
+          <span className="block text-[0.65rem] text-smoke">{share === null ? 'votes' : `${share}% of votes`}</span>
         </span>
       </Link>
     </li>

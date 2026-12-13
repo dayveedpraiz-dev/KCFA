@@ -19,9 +19,10 @@ function lastDays(n: number): string[] {
 
 export default async function AdminOverviewPage() {
   const admin = await requireAdminPage()
-  const [stats, pending, contestants, settings] = await Promise.all([
+  const [stats, pending, recent, contestants, settings] = await Promise.all([
     getDashboardStats(),
     listTransactions({ status: 'pending', pageSize: 6 }),
+    listTransactions({ status: 'all', pageSize: 8 }),
     listAdminContestants(),
     getAdminSettings(),
   ])
@@ -49,7 +50,19 @@ export default async function AdminOverviewPage() {
         </Alert>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <StatCard
+          label="Nominees"
+          value={formatNumber(stats.contestants_active)}
+          hint={`${formatNumber(stats.contestants_total)} in total · ${formatNumber(stats.contestants_total - stats.contestants_active)} hidden`}
+          href="/admin/contestants"
+        />
+        <StatCard
+          label="Approved payments"
+          value={formatNumber(stats.approved_count)}
+          hint={`${formatNumber(stats.rejected_count)} rejected`}
+          href="/admin/payments?status=approved"
+        />
         <StatCard
           label="Pending review"
           value={formatNumber(stats.pending_count)}
@@ -145,6 +158,37 @@ export default async function AdminOverviewPage() {
                   <span className="min-w-0 flex-1 truncate text-sm">
                     {t.voter_name} → <strong>{t.contestant?.name ?? '—'}</strong>
                   </span>
+                  <span className="text-sm tabular-nums">{formatNumber(t.vote_quantity)} votes</span>
+                  <span className="font-semibold tabular-nums">{formatNaira(t.amount)}</span>
+                  <span className="text-xs text-smoke">{formatDateTime(t.submitted_at)}</span>
+                  <StatusBadge status={t.status} />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
+
+      <Panel
+        title="Recent transactions"
+        actions={
+          <Link href="/admin/payments?status=all" className="inline-flex items-center gap-1 text-xs font-semibold text-gold-300 hover:underline">
+            All payments <ArrowRight className="size-3.5" aria-hidden />
+          </Link>
+        }
+      >
+        {recent.rows.length === 0 ? (
+          <EmptyState title="No submissions yet">Payment submissions will appear here as voters send them.</EmptyState>
+        ) : (
+          <ul className="divide-y divide-white/[0.06]">
+            {recent.rows.map((t) => (
+              <li key={t.id}>
+                <Link href={`/admin/payments/${t.id}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3 hover:bg-white/[0.02]">
+                  <span className="font-mono text-sm text-gold-200">{t.reference_code}</span>
+                  <span className="min-w-0 flex-1 truncate text-sm">
+                    {t.voter_name} → <strong>{t.contestant?.name ?? '—'}</strong>
+                  </span>
+                  <span className="text-xs text-smoke">{t.payment_bank_name}</span>
                   <span className="text-sm tabular-nums">{formatNumber(t.vote_quantity)} votes</span>
                   <span className="font-semibold tabular-nums">{formatNaira(t.amount)}</span>
                   <span className="text-xs text-smoke">{formatDateTime(t.submitted_at)}</span>

@@ -4,13 +4,13 @@ import { FullLogo } from '@/components/brand/logo'
 import { ChatIcon, FacebookIcon, InstagramIcon, TiktokIcon, XIcon, YoutubeIcon } from '@/components/site/icons'
 import { Container } from '@/components/ui/primitives'
 import { getSettings } from '@/lib/data/public'
-import { isSupabaseConfigured } from '@/lib/env'
+import { hasPublicData, previewDataMode } from '@/lib/env'
 import { formatDateTime, getVotingPhase, whatsappLink } from '@/lib/format'
 import { NAV_LINKS, SITE } from '@/lib/site'
 import type { CompetitionSettings } from '@/lib/types'
 
 async function loadSettings(): Promise<CompetitionSettings | null> {
-  if (!isSupabaseConfigured()) return null
+  if (!hasPublicData()) return null
   try {
     return await getSettings()
   } catch {
@@ -211,6 +211,23 @@ export function BackendNotice() {
       <p className="mt-3 text-sm leading-relaxed text-mist">
         The database has not been configured for this deployment, so nominees and live votes cannot be shown. The
         organisers need to add the Supabase environment variables described in the project README.
+      </p>
+    </div>
+  )
+}
+
+// ------------------------------------- Dev-only design preview banner
+export function PreviewBanner() {
+  const mode = previewDataMode()
+  if (mode === 'off') return null
+  return (
+    <div role="status" className="border-b border-ember-500/40 bg-ember-700 text-white">
+      <p className="mx-auto max-w-7xl px-5 py-2 text-center text-xs font-semibold sm:text-sm">
+        DESIGN PREVIEW (local development only) — not connected to the database.{' '}
+        {mode === 'sample-votes'
+          ? 'Vote numbers are SAMPLE values for layout testing, not real votes.'
+          : 'All nominees show 0 votes.'}{' '}
+        Nothing can be submitted.
       </p>
     </div>
   )

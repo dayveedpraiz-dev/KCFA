@@ -1,5 +1,6 @@
 import { ArrowLeft, ExternalLink } from 'lucide-react'
 import type { Metadata } from 'next'
+import Image from 'next/image'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
@@ -10,13 +11,14 @@ import { BackendNotice } from '@/components/site/site-chrome'
 import { ButtonLink } from '@/components/ui/button'
 import { Alert, Badge, Container, PosterTag, Skeleton } from '@/components/ui/primitives'
 import { getContestantBySlug, getContestants, getSettings } from '@/lib/data/public'
-import { isSupabaseConfigured } from '@/lib/env'
+import { hasPublicData } from '@/lib/env'
 import { formatNaira, getVotingPhase, rankContestants } from '@/lib/format'
+import { PLACEHOLDER } from '@/lib/site'
 
 type Props = { params: Promise<{ slug: string }> }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  if (!isSupabaseConfigured()) return { title: 'Nominee' }
+  if (!hasPublicData()) return { title: 'Nominee' }
   const { slug } = await params
   const c = await getContestantBySlug(slug).catch(() => null)
   if (!c) return { title: 'Nominee not found' }
@@ -25,7 +27,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: `${c.name} — Vote at KCFA 2026`,
     description,
-    openGraph: { title: `Vote ${c.name} · KCFA 2026`, description, images: c.photo_url ? [c.photo_url] : undefined },
+    openGraph: {
+      title: `Vote ${c.name} · KCFA 2026`,
+      description,
+      images: c.poster_url ? [c.poster_url] : c.photo_url ? [c.photo_url] : undefined,
+    },
   }
 }
 
@@ -53,7 +59,7 @@ async function Profile({ params }: Props) {
           </Link>
           <div className="mt-8 grid gap-10 grid-cols-1 lg:grid-cols-12 lg:gap-14">
             <div className="lg:col-span-5">
-              <div className="viewfinder relative aspect-[4/5] overflow-hidden rounded-[1.75rem] border border-gold-500/25 shadow-[0_40px_80px_-40px_rgb(224_165_42/0.45)]">
+              <div className="viewfinder relative aspect-[4/5] overflow-hidden rounded-[1.75rem] border border-gold-500/25 shadow-[0_40px_80px_-40px_rgb(212_175_55/0.45)]">
                 <NomineePhoto contestant={contestant} sizes="(min-width: 1024px) 40vw, 92vw" priority />
                 <div className="absolute left-4 top-4">
                   <PosterTag>Nominee</PosterTag>
@@ -61,8 +67,13 @@ async function Profile({ params }: Props) {
               </div>
             </div>
             <div className="lg:col-span-7 lg:pt-4">
-              {contestant.category && <Badge tone="gold">{contestant.category.name}</Badge>}
-              <h1 className="mt-5 font-display text-5xl uppercase leading-[0.92] tracking-tight sm:text-7xl">
+              {contestant.category ? (
+                <Badge tone="gold">{contestant.category.name}</Badge>
+              ) : (
+                <Badge tone="neutral">{PLACEHOLDER.category}</Badge>
+              )}
+              <p className="mt-5 text-[0.7rem] font-semibold uppercase tracking-[0.3em] text-smoke">Brand name</p>
+              <h1 className="mt-2 font-display text-5xl uppercase leading-[0.92] tracking-tight sm:text-7xl">
                 {contestant.name}
               </h1>
               {contestant.real_name && <p className="mt-3 font-serif text-2xl italic text-gold-100/90">{contestant.real_name}</p>}
@@ -105,16 +116,20 @@ async function Profile({ params }: Props) {
         </Container>
       </section>
 
-      {(paragraphs.length > 0 || contestant.social_url) && (
-        <section className="border-t border-white/[0.06] py-16">
-          <Container className="grid gap-10 grid-cols-1 lg:grid-cols-12">
-            <h2 className="font-display text-3xl uppercase text-gold-200 lg:col-span-4">About {contestant.name}</h2>
-            <div className="space-y-4 text-base leading-relaxed text-ivory/85 lg:col-span-8">
-              {paragraphs.map((p, i) => (
-                <p key={i} className="whitespace-pre-line">
-                  {p}
-                </p>
-              ))}
+      <section className="border-t border-white/[0.06] py-16">
+        <Container className="grid gap-12 grid-cols-1 lg:grid-cols-12">
+          <div className="lg:col-span-7">
+            <h2 className="font-display text-3xl uppercase text-gold-200">About {contestant.name}</h2>
+            <div className="mt-6 space-y-4 text-base leading-relaxed text-ivory/85">
+              {paragraphs.length > 0 ? (
+                paragraphs.map((p, i) => (
+                  <p key={i} className="whitespace-pre-line">
+                    {p}
+                  </p>
+                ))
+              ) : (
+                <p className="rounded-2xl border border-dashed border-white/15 px-5 py-4 text-sm text-smoke">{PLACEHOLDER.bio}</p>
+              )}
               {contestant.social_url && (
                 <a
                   href={contestant.social_url}
@@ -126,9 +141,31 @@ async function Profile({ params }: Props) {
                 </a>
               )}
             </div>
-          </Container>
-        </section>
-      )}
+          </div>
+          {contestant.poster_url && (
+            <figure className="lg:col-span-5">
+              <a
+                href={contestant.poster_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group relative block aspect-[900/1150] overflow-hidden rounded-2xl border border-gold-500/25 bg-ink-950 shadow-[0_40px_80px_-40px_rgb(212_175_55/0.4)]"
+                aria-label={`Open the official KCFA 2026 poster for ${contestant.name} in full size`}
+              >
+                <Image
+                  src={contestant.poster_url}
+                  alt={`Official KCFA 2026 nominee poster for ${contestant.name}`}
+                  fill
+                  sizes="(min-width: 1024px) 34vw, 92vw"
+                  className="object-cover transition-transform duration-700 ease-out-expo group-hover:scale-[1.02]"
+                />
+              </a>
+              <figcaption className="mt-3 text-center text-xs text-smoke">
+                Official nominee poster. Always pay into the account shown on this website’s voting page.
+              </figcaption>
+            </figure>
+          )}
+        </Container>
+      </section>
 
       {related.length > 0 && (
         <section className="border-t border-white/[0.06] py-16">
@@ -167,7 +204,7 @@ function ProfileFallback() {
 }
 
 export default function NomineeProfilePage({ params }: Props) {
-  if (!isSupabaseConfigured()) {
+  if (!hasPublicData()) {
     return (
       <Container className="py-24">
         <BackendNotice />

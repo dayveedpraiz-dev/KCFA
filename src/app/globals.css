@@ -1,38 +1,50 @@
 @import "tailwindcss";
 
 @theme static {
-  /* Surfaces */
-  --color-ink-950: #050506;
-  --color-ink-900: #09090b;
-  --color-ink-850: #0e0e11;
-  --color-ink-800: #131317;
-  --color-ink-750: #18181d;
-  --color-ink-700: #1f1f25;
-  --color-ink-600: #2a2a32;
-  --color-ink-500: #3b3b45;
+  /* ---------------------------------------------------------------
+     APF brand palette (supplied by the organisers)
+       Primary black  #050505  -> ink-900 (page background)
+       Gold           #D4AF37  -> gold-500
+       Deep gold      #A77B19  -> gold-700
+       White          #FFFFFF  -> ivory
+       Red            #E50914  -> ember-500 (vote buttons, poster tags)
+     Other steps are tints/shades of those colours. Red TEXT on black
+     uses ember-300 because #E50914 text on black is below 4.5:1.
+     --------------------------------------------------------------- */
 
-  /* APF gold (sampled from the logo triangle) */
-  --color-gold-50: #fdf8ea;
-  --color-gold-100: #fbefcf;
-  --color-gold-200: #f6dfa0;
-  --color-gold-300: #f0ca6b;
-  --color-gold-400: #e9b743;
-  --color-gold-500: #e0a52a;
-  --color-gold-600: #bf871b;
-  --color-gold-700: #926718;
-  --color-gold-800: #684a15;
-  --color-gold-900: #3d2c0e;
+  /* Surfaces (neutral blacks built around #050505) */
+  --color-ink-950: #020202;
+  --color-ink-900: #050505;
+  --color-ink-850: #0b0b0b;
+  --color-ink-800: #111111;
+  --color-ink-750: #171717;
+  --color-ink-700: #1e1e1e;
+  --color-ink-600: #292929;
+  --color-ink-500: #3a3a3a;
 
-  /* Poster red, for vote actions and alerts */
+  /* Gold */
+  --color-gold-50: #fcf8e9;
+  --color-gold-100: #f8efcc;
+  --color-gold-200: #f0de9a;
+  --color-gold-300: #e7ca68;
+  --color-gold-400: #dcbb4a;
+  --color-gold-500: #d4af37;
+  --color-gold-600: #bf9628;
+  --color-gold-700: #a77b19;
+  --color-gold-800: #7a5912;
+  --color-gold-900: #46330b;
+
+  /* Red */
   --color-ember-300: #ff8a8f;
-  --color-ember-400: #ff4d57;
-  --color-ember-500: #e5202e;
-  --color-ember-600: #c01523;
-  --color-ember-700: #8f101b;
+  --color-ember-400: #ff3b44;
+  --color-ember-500: #e50914;
+  --color-ember-600: #c10711;
+  --color-ember-700: #8c050c;
 
-  --color-ivory: #f7f4ed;
-  --color-mist: #aaa59b;
-  --color-smoke: #77736b;
+  /* Text */
+  --color-ivory: #ffffff;
+  --color-mist: #b3aea4;
+  --color-smoke: #8a857c;
 
   --font-display: var(--font-anton), "Impact", "Arial Narrow", sans-serif;
   --font-serif: var(--font-cormorant), "Georgia", serif;
@@ -59,8 +71,8 @@
   50% { transform: translateY(-12px); }
 }
 @keyframes pulse-dot {
-  0% { box-shadow: 0 0 0 0 rgb(229 32 46 / 0.65); }
-  80%, 100% { box-shadow: 0 0 0 10px rgb(229 32 46 / 0); }
+  0% { box-shadow: 0 0 0 0 rgb(229 9 20 / 0.65); }
+  80%, 100% { box-shadow: 0 0 0 10px rgb(229 9 20 / 0); }
 }
 
 @layer base {
@@ -105,13 +117,13 @@
   .text-gold-metal {
     background-image: linear-gradient(
       100deg,
-      #8a6115 0%,
-      #e9b743 18%,
-      #fff1c4 32%,
-      #e0a52a 46%,
-      #a97a1a 60%,
-      #f6dfa0 76%,
-      #c58d1e 100%
+      #7a5912 0%,
+      #d4af37 18%,
+      #fff3c4 32%,
+      #d4af37 46%,
+      #a77b19 60%,
+      #f0de9a 76%,
+      #bf9628 100%
     );
     background-size: 200% 100%;
     -webkit-background-clip: text;
@@ -132,14 +144,14 @@
   .hatch {
     background-image: repeating-linear-gradient(
       -60deg,
-      rgb(247 244 237 / 0.85) 0 2px,
+      rgb(255 255 255 / 0.85) 0 2px,
       transparent 2px 7px
     );
   }
   .hatch-gold {
     background-image: repeating-linear-gradient(
       -60deg,
-      rgb(224 165 42 / 0.55) 0 2px,
+      rgb(212 175 55 / 0.55) 0 2px,
       transparent 2px 8px
     );
   }
@@ -147,7 +159,7 @@
   /* Soft gold card edge */
   .edge-gold {
     box-shadow:
-      inset 0 0 0 1px rgb(224 165 42 / 0.16),
+      inset 0 0 0 1px rgb(212 175 55 / 0.16),
       0 30px 60px -30px rgb(0 0 0 / 0.8);
   }
 
@@ -164,7 +176,7 @@
 
   /* Viewfinder corners (camera framing marks) */
   .viewfinder {
-    --vf: rgb(240 202 107 / 0.95);
+    --vf: rgb(231 202 104 / 0.95);
     --vf-size: 18px;
     background:
       linear-gradient(var(--vf), var(--vf)) top left / var(--vf-size) 2px no-repeat,

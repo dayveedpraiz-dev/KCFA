@@ -5,7 +5,7 @@ import { getBrowserClient } from '@/lib/supabase/browser'
 import type { Contestant } from '@/lib/types'
 
 const COLUMNS =
-  'id, slug, name, real_name, category_id, short_description, bio, photo_url, social_url, is_active, is_featured, sort_order, total_votes, category:categories(id, name, slug)'
+  'id, slug, name, real_name, category_id, short_description, bio, photo_url, poster_url, social_url, is_active, is_featured, sort_order, total_votes, category:categories(id, name, slug)'
 
 export type LiveStatus = 'connecting' | 'live' | 'polling'
 

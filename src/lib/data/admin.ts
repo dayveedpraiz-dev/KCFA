@@ -19,7 +19,7 @@ import type {
  */
 
 const ADMIN_CONTESTANT_COLUMNS =
-  'id, slug, name, real_name, category_id, short_description, bio, photo_url, photo_path, social_url, payment_account_id, is_active, is_featured, sort_order, total_votes, created_at, updated_at, category:categories(id, name, slug)'
+  'id, slug, name, real_name, category_id, short_description, bio, photo_url, photo_path, poster_url, poster_path, social_url, payment_account_id, is_active, is_featured, sort_order, total_votes, created_at, updated_at, category:categories(id, name, slug)'
 
 function fail(what: string, error: { message: string }): never {
   throw new Error(`Could not load ${what}: ${error.message}`)

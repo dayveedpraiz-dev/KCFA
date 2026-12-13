@@ -5,6 +5,7 @@ import { buttonClass } from '@/components/ui/button'
 import { PosterTag } from '@/components/ui/primitives'
 import { cn } from '@/lib/cn'
 import { formatNumber, initials } from '@/lib/format'
+import { PLACEHOLDER } from '@/lib/site'
 import type { Contestant } from '@/lib/types'
 
 export function NomineePhoto({
@@ -66,7 +67,7 @@ export function NomineeCard({
     <article
       data-reveal
       style={{ ['--reveal-delay' as string]: `${(index % 4) * 80}ms` }}
-      className="group relative flex flex-col overflow-hidden rounded-2xl border border-white/[0.07] bg-ink-850 edge-gold transition-all duration-500 ease-out-expo hover:-translate-y-1.5 hover:border-gold-500/30 hover:shadow-[0_30px_60px_-25px_rgb(224_165_42/0.35)]"
+      className="group relative flex flex-col overflow-hidden rounded-2xl border border-white/[0.07] bg-ink-850 edge-gold transition-all duration-500 ease-out-expo hover:-translate-y-1.5 hover:border-gold-500/30 hover:shadow-[0_30px_60px_-25px_rgb(212_175_55/0.35)]"
     >
       <Link href={`/nominees/${contestant.slug}`} className="relative block aspect-[4/5] overflow-hidden" tabIndex={-1} aria-hidden>
         <NomineePhoto
@@ -91,10 +92,16 @@ export function NomineeCard({
           </div>
         )}
         <div className="absolute inset-x-0 bottom-0 p-5">
-          {contestant.category && (
-            <p className="text-[0.65rem] font-semibold uppercase tracking-[0.25em] text-gold-300">{contestant.category.name}</p>
-          )}
+          <p
+            className={cn(
+              'text-[0.65rem] font-semibold uppercase tracking-[0.25em]',
+              contestant.category ? 'text-gold-300' : 'text-ivory/60',
+            )}
+          >
+            {contestant.category?.name ?? PLACEHOLDER.category}
+          </p>
           <h3 className="mt-1.5 font-display text-[1.7rem] uppercase leading-none tracking-wide text-ivory">{contestant.name}</h3>
+          {contestant.real_name && <p className="mt-1 truncate text-sm text-ivory/75">{contestant.real_name}</p>}
         </div>
       </Link>
 

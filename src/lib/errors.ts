@@ -5,7 +5,8 @@ const MESSAGES: Record<string, string> = {
   CONTESTANT_NOT_FOUND: 'This nominee is not available for voting.',
   NO_PAYMENT_ACCOUNT:
     'Payment details for this nominee are temporarily unavailable. Please contact the organisers before paying.',
-  AMOUNT_MISMATCH: 'The vote price has changed. Please review your total and submit again.',
+  AMOUNT_MISMATCH:
+    'The amount transferred must equal the number of votes × the vote price. Check the amount on your receipt and try again.',
   INVALID_BANK_REFERENCE: 'Enter the transaction reference or session ID exactly as it appears on your receipt.',
   DUPLICATE_BANK_REFERENCE:
     'This bank transaction reference has already been submitted. Each transfer can only be used once.',

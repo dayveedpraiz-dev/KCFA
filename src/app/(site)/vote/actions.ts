@@ -42,6 +42,7 @@ const FIELD_FOR_CODE: Record<string, string> = {
   DUPLICATE_BANK_REFERENCE: 'bankReference',
   INVALID_BANK_REFERENCE: 'bankReference',
   INVALID_QUANTITY: 'quantity',
+  AMOUNT_MISMATCH: 'amountTransferred',
 }
 
 /**
@@ -70,7 +71,7 @@ export async function submitVote(_prev: SubmitVoteState, formData: FormData): Pr
   const parsed = voteSubmissionSchema.safeParse({
     contestantId: field(formData, 'contestantId'),
     quantity: field(formData, 'quantity'),
-    expectedAmount: field(formData, 'expectedAmount'),
+    amountTransferred: field(formData, 'amountTransferred'),
     referenceCode: field(formData, 'referenceCode'),
     voterName: field(formData, 'voterName'),
     voterEmail: field(formData, 'voterEmail'),
@@ -112,8 +113,12 @@ export async function submitVote(_prev: SubmitVoteState, formData: FormData): Pr
     const msg = `Choose between ${settings.min_votes} and ${settings.max_votes_per_transaction.toLocaleString('en-NG')} votes per payment.`
     return { status: 'error', error: msg, fieldErrors: { quantity: msg } }
   }
-  if (input.expectedAmount !== input.quantity * settings.vote_price) {
-    return { status: 'error', code: 'AMOUNT_MISMATCH', error: friendlyDbError({ message: 'AMOUNT_MISMATCH' }) }
+  // The amount is always computed here from the database price. The voter's
+  // figure is only accepted when it matches exactly.
+  const amountDue = input.quantity * settings.vote_price
+  if (input.amountTransferred !== amountDue) {
+    const msg = `For ${input.quantity.toLocaleString('en-NG')} vote${input.quantity === 1 ? '' : 's'} the amount must be exactly ₦${amountDue.toLocaleString('en-NG')} (₦${settings.vote_price.toLocaleString('en-NG')} per vote). If you transferred a different amount, contact the organisers instead of submitting.`
+    return { status: 'error', code: 'AMOUNT_MISMATCH', error: msg, fieldErrors: { amountTransferred: msg } }
   }
 
   // Store the receipt privately. Only admins can view it (signed URLs).
@@ -132,7 +137,7 @@ export async function submitVote(_prev: SubmitVoteState, formData: FormData): Pr
     p_reference_code: input.referenceCode,
     p_contestant_id: input.contestantId,
     p_vote_quantity: input.quantity,
-    p_expected_amount: input.expectedAmount,
+    p_expected_amount: amountDue,
     p_voter_name: input.voterName,
     p_voter_email: input.voterEmail,
     p_voter_phone: input.voterPhone ?? null,
@@ -165,7 +170,7 @@ export async function submitVote(_prev: SubmitVoteState, formData: FormData): Pr
       referenceCode: row?.reference_code ?? input.referenceCode,
       contestantName: (contestant?.name as string | undefined) ?? 'your nominee',
       votes: input.quantity,
-      amount: Number(row?.amount ?? input.expectedAmount),
+      amount: Number(row?.amount ?? amountDue),
       submittedAt: row?.submitted_at ?? new Date().toISOString(),
     },
   }
