@@ -113,7 +113,7 @@ Copy `.env.example` to `.env.local` and fill it in from **Project Settings → A
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | browser + server | Publishable key. Older projects can use `NEXT_PUBLIC_SUPABASE_ANON_KEY` instead. |
 | `SUPABASE_SERVICE_ROLE_KEY` | **server only** | Secret / service-role key. Never give it a `NEXT_PUBLIC_` prefix and never commit it. |
 | `NEXT_PUBLIC_SITE_URL` | server | Your public address, used for share links and metadata. On Vercel it falls back to the production domain. |
-| `IP_HASH_SALT` | **server only** | A long random string. Voter IPs are stored only as salted hashes, for spotting abuse. |
+| `IP_HASH_SALT` | **server only**, optional | A long random string (32+ characters). Voter IPs are stored only as keyed hashes, for spotting abuse. If it is not set, the key is derived from `SUPABASE_SERVICE_ROLE_KEY`, which is equally private. |
 
 ### 4. Create the first super admin
 

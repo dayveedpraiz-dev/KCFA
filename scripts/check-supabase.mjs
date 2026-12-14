@@ -115,7 +115,7 @@ if (leaked.length) {
 }
 
 if (salt.length >= 32) pass('IP_HASH_SALT', 'set')
-else warn('IP_HASH_SALT', 'missing or short; IP hashes would use a public default salt')
+else info('IP_HASH_SALT', 'not set (optional): IP hashes use a key derived from the secret key')
 
 if (!configOk) {
   console.log('\nNot connected: fix the FAIL lines above in .env.local, then run this again.\n')

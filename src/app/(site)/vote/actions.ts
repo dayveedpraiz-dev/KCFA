@@ -1,6 +1,6 @@
 'use server'
 
-import { createHash, randomBytes, randomUUID } from 'node:crypto'
+import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto'
 import { headers } from 'next/headers'
 import { createPublicClient } from '@/lib/supabase/server'
 import { createServiceClient, isServiceRoleConfigured } from '@/lib/supabase/service'
@@ -29,9 +29,23 @@ function field(formData: FormData, name: string): string | undefined {
   return typeof v === 'string' ? v : undefined
 }
 
+/**
+ * Key for hashing voter IPs. IP_HASH_SALT is used when it is set (32+
+ * characters); otherwise the key is derived from the server-only secret key,
+ * which is just as private, so the setting is optional. The public default
+ * is only reachable without a secret key, when votes cannot be submitted.
+ */
+function ipHashKey(): string {
+  const salt = (process.env.IP_HASH_SALT ?? '').trim()
+  if (salt.length >= 32) return salt
+  const secret = process.env.SUPABASE_SERVICE_ROLE_KEY
+  if (secret) return createHmac('sha256', secret).update('kcfa-ip-hash-v1').digest('hex')
+  return 'kcfa-2026'
+}
+
 function clientFingerprint(h: Headers): { ipHash: string | null; userAgent: string | null } {
   const ip = (h.get('x-forwarded-for') ?? '').split(',')[0]?.trim() || h.get('x-real-ip') || ''
-  const salt = process.env.IP_HASH_SALT ?? 'kcfa-2026'
+  const salt = ipHashKey()
   return {
     ipHash: ip ? createHash('sha256').update(`${salt}:${ip}`).digest('hex') : null,
     userAgent: h.get('user-agent')?.slice(0, 400) ?? null,
