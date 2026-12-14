@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "test:db": "node tests/db/run-db-tests.mjs",
     "create-admin": "node --env-file-if-exists=.env.local scripts/create-admin.mjs",
-    "check:supabase": "node --env-file-if-exists=.env.local scripts/check-supabase.mjs"
+    "check:supabase": "node --env-file-if-exists=.env.local scripts/check-supabase.mjs",
+    "setup:supabase": "node scripts/set-supabase-env.mjs && node --env-file-if-exists=.env.local scripts/check-supabase.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

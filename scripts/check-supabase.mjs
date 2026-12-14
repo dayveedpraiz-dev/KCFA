@@ -92,8 +92,10 @@ if (!publicKey) {
 }
 
 if (!secretKey) {
-  fail('SUPABASE_SERVICE_ROLE_KEY', 'empty (needed to store receipts and record submissions)')
-  configOk = false
+  warn(
+    'SUPABASE_SERVICE_ROLE_KEY',
+    'empty: the visitor checks below still run, the server checks are skipped. The live site needs this key (in Vercel) to accept votes.',
+  )
 } else if (secretKey === publicKey) {
   fail('SUPABASE_SERVICE_ROLE_KEY', 'same value as the publishable key; paste the secret key here')
   configOk = false
@@ -224,6 +226,10 @@ async function connectedChecks() {
 
   // ---------------------------------------------------------------------------
   console.log('\n4. As the server (secret key)')
+  if (!secretKey) {
+    info('Skipped', 'no secret key in .env.local (payment accounts, storage buckets and admins not checked)')
+    return true
+  }
   const server = createClient(url, secretKey, clientOptions)
 
   const accounts = await server
@@ -290,7 +296,11 @@ if (await connectedChecks()) {
   const passed = results.filter((r) => r === 'PASS').length
   console.log(`\n${passed} passed, ${warned} warning(s), ${failed} failed`)
   console.log(
-    failed ? 'Connection NOT ready: fix the FAIL lines above.\n' : 'Connected: the database is reachable and set up correctly.\n',
+    failed
+      ? 'Connection NOT ready: fix the FAIL lines above.\n'
+      : secretKey
+        ? 'Connected: the database is reachable and set up correctly.\n'
+        : 'Connected with the public key: the database is reachable and what visitors see is correct. Server checks were skipped (no secret key).\n',
   )
   process.exitCode = failed ? 1 : 0
 } else {
