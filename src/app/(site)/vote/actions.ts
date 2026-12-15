@@ -3,7 +3,7 @@
 import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto'
 import { headers } from 'next/headers'
 import { createPublicClient } from '@/lib/supabase/server'
-import { createServiceClient, isServiceRoleConfigured } from '@/lib/supabase/service'
+import { createServiceClient, isServiceRoleConfigured, serviceRoleKey } from '@/lib/supabase/service'
 import { isSupabaseConfigured } from '@/lib/env'
 import { dbErrorCode, friendlyDbError } from '@/lib/errors'
 import { readUpload } from '@/lib/files'
@@ -38,7 +38,7 @@ function field(formData: FormData, name: string): string | undefined {
 function ipHashKey(): string {
   const salt = (process.env.IP_HASH_SALT ?? '').trim()
   if (salt.length >= 32) return salt
-  const secret = process.env.SUPABASE_SERVICE_ROLE_KEY
+  const secret = serviceRoleKey()
   if (secret) return createHmac('sha256', secret).update('kcfa-ip-hash-v1').digest('hex')
   return 'kcfa-2026'
 }

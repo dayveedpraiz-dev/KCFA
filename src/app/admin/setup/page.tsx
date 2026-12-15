@@ -4,14 +4,14 @@ import { connection } from 'next/server'
 import { Suspense } from 'react'
 import { FullLogo } from '@/components/brand/logo'
 import { Alert } from '@/components/ui/primitives'
-import { adminSetupAvailability } from '@/lib/admin/setup'
+import { adminSetupStatus } from '@/lib/admin/setup'
 import { SetupForm } from './setup-form'
 
 export const metadata: Metadata = { title: 'Admin setup' }
 
 async function SetupBody() {
   await connection()
-  const availability = await adminSetupAvailability()
+  const { status: availability, reason } = await adminSetupStatus()
   if (availability === 'done') {
     return (
       <Alert tone="gold" title="Setup is complete">
@@ -28,6 +28,7 @@ async function SetupBody() {
       <Alert tone="red" title="Not connected">
         The website cannot reach the database with its secret key. Check the Supabase settings in Vercel, redeploy, then reload
         this page.
+        {reason && <span className="mt-2 block text-xs opacity-80">Reason: {reason}</span>}
       </Alert>
     )
   }

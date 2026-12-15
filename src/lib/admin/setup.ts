@@ -24,17 +24,28 @@ export function setupCodeMatches(code: string): boolean {
 
 export type SetupAvailability = 'available' | 'done' | 'not_configured' | 'error'
 
-export async function adminSetupAvailability(): Promise<SetupAvailability> {
-  if (!isServiceRoleConfigured()) return 'not_configured'
+/** Status plus, when the database refused, its message (never contains keys). */
+export async function adminSetupStatus(): Promise<{ status: SetupAvailability; reason?: string }> {
+  if (!isServiceRoleConfigured()) return { status: 'not_configured', reason: 'No secret key is set on the server.' }
   try {
-    const { count, error } = await createServiceClient()
+    const { count, error, status } = await createServiceClient()
       .from('admin_users')
       .select('user_id', { count: 'exact', head: true })
       .eq('role', 'super_admin')
       .eq('is_active', true)
-    if (error) return 'error'
-    return (count ?? 0) > 0 ? 'done' : 'available'
-  } catch {
-    return 'error'
+    if (error) {
+      const reason = [error.message, error.hint, error.code, `HTTP ${status}`].filter(Boolean).join(' · ')
+      console.error('[admin setup] database refused the secret key:', reason)
+      return { status: 'error', reason }
+    }
+    return { status: (count ?? 0) > 0 ? 'done' : 'available' }
+  } catch (e) {
+    const reason = e instanceof Error ? e.message : 'unknown error'
+    console.error('[admin setup] could not reach the database:', reason)
+    return { status: 'error', reason }
   }
+}
+
+export async function adminSetupAvailability(): Promise<SetupAvailability> {
+  return (await adminSetupStatus()).status
 }

@@ -11,9 +11,22 @@ import { BackendNotConfiguredError, getSupabasePublicEnv } from '@/lib/env'
  * The key is never exposed to the browser (no NEXT_PUBLIC_ prefix, and this
  * module imports 'server-only').
  */
+/**
+ * The server's secret key. SUPABASE_SERVICE_ROLE_KEY is ours; the Vercel
+ * Supabase integration also adds SUPABASE_SECRET_KEY (new-style sb_secret_…)
+ * next to an old-style JWT service_role key, which stops working once a
+ * project switches legacy keys off. So a new-style secret key wins.
+ */
+export function serviceRoleKey(): string | undefined {
+  const candidates = [process.env.SUPABASE_SERVICE_ROLE_KEY, process.env.SUPABASE_SECRET_KEY]
+    .map((v) => (v ?? '').trim())
+    .filter(Boolean)
+  return candidates.find((v) => v.startsWith('sb_secret_')) ?? candidates[0]
+}
+
 export function createServiceClient(): SupabaseClient {
   const env = getSupabasePublicEnv()
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+  const serviceKey = serviceRoleKey()
   if (!env || !serviceKey) throw new BackendNotConfiguredError()
   return createClient(env.url, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
@@ -21,5 +34,5 @@ export function createServiceClient(): SupabaseClient {
 }
 
 export function isServiceRoleConfigured(): boolean {
-  return Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY) && getSupabasePublicEnv() !== null
+  return Boolean(serviceRoleKey()) && getSupabasePublicEnv() !== null
 }

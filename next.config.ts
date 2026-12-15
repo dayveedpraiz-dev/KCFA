@@ -45,7 +45,7 @@ function checkBuildSettings() {
     else if (supabaseUrl?.protocol !== 'https:')
       problems.push('NEXT_PUBLIC_SUPABASE_URL is not a valid Project URL (https://<project-ref>.supabase.co).')
     if (!publicKey) problems.push('NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY is missing.')
-    if (!env.SUPABASE_SERVICE_ROLE_KEY) problems.push('SUPABASE_SERVICE_ROLE_KEY is missing (needed to accept votes).')
+    if (!env.SUPABASE_SERVICE_ROLE_KEY && !env.SUPABASE_SECRET_KEY) problems.push('SUPABASE_SERVICE_ROLE_KEY is missing (needed to accept votes).')
     // IP_HASH_SALT is optional: without it, IP hashes use a key derived from the secret key.
   }
 
