@@ -88,7 +88,6 @@ export async function submitVote(_prev: SubmitVoteState, formData: FormData): Pr
     amountTransferred: field(formData, 'amountTransferred'),
     referenceCode: field(formData, 'referenceCode'),
     voterName: field(formData, 'voterName'),
-    voterEmail: field(formData, 'voterEmail'),
     voterPhone: field(formData, 'voterPhone'),
     senderAccountName: field(formData, 'senderAccountName'),
     bankReference: field(formData, 'bankReference'),
@@ -153,10 +152,10 @@ export async function submitVote(_prev: SubmitVoteState, formData: FormData): Pr
     p_vote_quantity: input.quantity,
     p_expected_amount: amountDue,
     p_voter_name: input.voterName,
-    p_voter_email: input.voterEmail,
+    p_voter_email: null,
     p_voter_phone: input.voterPhone ?? null,
-    p_sender_account_name: input.senderAccountName ?? null,
-    p_bank_reference: input.bankReference,
+    p_sender_account_name: input.senderAccountName ?? input.voterName,
+    p_bank_reference: input.bankReference ?? null,
     p_receipt_path: path,
     p_receipt_mime_type: receipt.type.mime,
     p_receipt_size_bytes: receipt.size,
@@ -190,21 +189,19 @@ export async function submitVote(_prev: SubmitVoteState, formData: FormData): Pr
   }
 }
 
-/** Public status lookup: needs both the reference code and the voter's e-mail. */
+/** Public status lookup with the KCFA- reference shown after submitting. */
 export async function trackVote(_prev: TrackState, formData: FormData): Promise<TrackState> {
   if (!isSupabaseConfigured()) {
     return { status: 'error', error: 'Vote tracking is not available yet because the platform is not connected.' }
   }
   const parsed = statusLookupSchema.safeParse({
     referenceCode: field(formData, 'referenceCode'),
-    email: field(formData, 'email'),
   })
   if (!parsed.success) {
     return { status: 'error', error: 'Please check the details you entered.', fieldErrors: fieldErrors(parsed.error) }
   }
-  const { data, error } = await createPublicClient().rpc('check_vote_status', {
+  const { data, error } = await createPublicClient().rpc('track_vote', {
     p_reference_code: parsed.data.referenceCode,
-    p_email: parsed.data.email,
   })
   if (error) return { status: 'error', error: friendlyDbError(error) }
   const row = (Array.isArray(data) ? data[0] : data) as

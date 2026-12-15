@@ -84,10 +84,10 @@ export type TransactionStatus = 'pending' | 'approved' | 'rejected'
 export type VoteTransaction = {
   id: string
   reference_code: string
-  bank_reference: string
+  bank_reference: string | null
   contestant_id: string
   voter_name: string
-  voter_email: string
+  voter_email: string | null
   voter_phone: string | null
   sender_account_name: string | null
   vote_quantity: number

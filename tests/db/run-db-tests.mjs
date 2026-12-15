@@ -86,7 +86,7 @@ async function submit(over = {}) {
     expected: 500,
     name: 'Test Voter',
     email: `voter${n}@mail.test`,
-    phone: '08000000000',
+    phone: '080' + String(n).padStart(8, '0'),
     sender: 'Test Voter',
     bankRef: `TRX${n}ABC`,
     path: `pending/${n}.jpg`,
@@ -531,6 +531,42 @@ await test('server role: can read and save admins (one-time /admin/setup) and re
 await test('server role: still cannot read payments or the audit log directly', async () => {
   await expectError(as('service_role', null, 'select id from public.vote_transactions limit 1'), 'permission denied')
   await expectError(as('service_role', null, 'select id from public.admin_audit_log limit 1'), 'permission denied')
+})
+
+await test('simple form: a vote with no e-mail and no bank reference is accepted as pending', async () => {
+  const t = await submit({ email: null, bankRef: null, phone: '', name: 'Ada Okafor', sender: null })
+  assert(t.status === 'pending', 'should be pending')
+  const row = (await db.query('select voter_email, bank_reference, voter_phone, voter_name from public.vote_transactions where id = $1', [t.id])).rows[0]
+  assert(row.voter_email === null && row.bank_reference === null && row.voter_phone === null, 'empty optional fields are stored as null')
+  assert(row.voter_name === 'Ada Okafor', 'name kept')
+})
+
+await test('simple form: a bank reference, when given, is still checked and still unique', async () => {
+  await submit({ bankRef: 'SAME-REF-9988' })
+  await expectError(submit({ bankRef: 'same ref 9988', email: null }), 'DUPLICATE_BANK_REFERENCE')
+  await expectError(submit({ bankRef: '--', email: null }), 'INVALID_BANK_REFERENCE')
+})
+
+await test('simple form: votes still count only after approval', async () => {
+  const before = await votesOf(IDS.mary)
+  const t = await submit({ email: null, bankRef: null })
+  assert((await votesOf(IDS.mary)) === before, 'pending must not add votes')
+  await approve(USERS.superAdmin, t.id)
+  assert((await votesOf(IDS.mary)) === before + 5, 'approval adds exactly 5')
+})
+
+await test('tracking: visitors can look up a vote by its reference alone', async () => {
+  const t = await submit({ email: null, bankRef: null })
+  const ok = await as('anon', null, 'select * from public.track_vote($1)', [t.reference_code.toLowerCase()])
+  assert(ok.rows.length === 1 && ok.rows[0].status === 'pending', 'should find the pending vote')
+  assert(!('voter_name' in ok.rows[0]) && !('voter_phone' in ok.rows[0]), 'no personal details returned')
+  const none = await as('anon', null, 'select * from public.track_vote($1)', ['KCFA-ZZZZZZZZ'])
+  assert(none.rows.length === 0, 'unknown reference finds nothing')
+})
+
+await test('simple form: the phone number rate-limits repeated submissions', async () => {
+  for (let i = 0; i < 5; i++) await submit({ email: null, bankRef: null, phone: '08011112222' })
+  await expectError(submit({ email: null, bankRef: null, phone: '08011112222' }), 'RATE_LIMITED')
 })
 
 console.log(results.join('\n'))

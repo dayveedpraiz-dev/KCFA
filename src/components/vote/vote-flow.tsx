@@ -234,6 +234,8 @@ function VoteFlowInner({
   }
 
   const current: Step | 'done' = success ? 'done' : step
+  /** What voters may paste as the transfer narration: just the nominee, nothing to type. */
+  const narration = `KCFA ${contestant.name}`.slice(0, 30)
 
   return (
     <div className="grid gap-8 grid-cols-1 lg:grid-cols-12 lg:gap-10">
@@ -311,7 +313,7 @@ function VoteFlowInner({
                 </div>
               </dl>
             </div>
-            <p className="mt-4 text-xs text-smoke">Keep this reference. You will need it, with your e-mail, to track your vote.</p>
+            <p className="mt-4 text-xs text-smoke">Keep this reference (screenshot this page). You can use it to track your vote.</p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <ButtonLink href={`/track?ref=${success.referenceCode}`} variant="gold">
                 Track my vote
@@ -451,19 +453,21 @@ function VoteFlowInner({
                 <p className="mt-1 text-xl font-bold text-ivory">{account.account_name}</p>
               </div>
 
-              <div className="mt-8 grid gap-3 sm:grid-cols-2">
-                <div className="rounded-2xl border border-white/10 bg-black/30 p-4">
+              <div className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="min-w-0 rounded-2xl border border-white/10 bg-black/30 p-4">
                   <p className="text-[0.65rem] font-semibold uppercase tracking-[0.25em] text-smoke">Amount</p>
                   <div className="mt-1 flex items-center justify-between gap-3">
                     <span className="font-display text-3xl tabular-nums">{formatNaira(total)}</span>
                     <CopyButton value={String(total)} toastMessage="Amount copied" />
                   </div>
                 </div>
-                <div className="rounded-2xl border border-ember-500/40 bg-ember-500/[0.07] p-4">
-                  <p className="text-[0.65rem] font-semibold uppercase tracking-[0.25em] text-ember-300">Narration / remark</p>
+                <div className="min-w-0 rounded-2xl border border-white/10 bg-black/30 p-4">
+                  <p className="text-[0.65rem] font-semibold uppercase tracking-[0.25em] text-smoke">
+                    Narration <span className="normal-case tracking-normal">(optional)</span>
+                  </p>
                   <div className="mt-1 flex items-center justify-between gap-3">
-                    <span className="font-display text-2xl tracking-wider text-ivory">{reference}</span>
-                    <CopyButton value={reference} toastMessage="Reference copied" />
+                    <span className="min-w-0 truncate font-display text-2xl tracking-wide text-ivory">{narration}</span>
+                    <CopyButton value={narration} toastMessage="Narration copied" />
                   </div>
                 </div>
               </div>
@@ -473,8 +477,8 @@ function VoteFlowInner({
               {[
                 <>Open your bank app and send <strong>exactly {formatNaira(total)}</strong> to the account above.</>,
                 <>
-                  In the narration / remark, type <strong className="text-gold-200">{reference}</strong>. If your bank app
-                  will not accept it, type <strong className="text-ivory">{contestant.name}</strong> instead.
+                  If your bank asks for a narration, you can paste <strong className="text-gold-200">{narration}</strong>. It is
+                  optional: your vote is already linked to {contestant.name} on this page.
                 </>,
                 <>Take a screenshot of the successful transfer receipt (or download the PDF).</>,
                 <>Come back here and tap “I have made the transfer” to upload it.</>,
@@ -518,8 +522,7 @@ function VoteFlowInner({
               Upload your receipt
             </h2>
             <p className="mt-3 text-mist">
-              Tell us who paid and attach the receipt for your {formatNaira(total)} transfer (reference{' '}
-              <span className="font-semibold text-gold-200">{reference}</span>).
+              Tell us whose account the {formatNaira(total)} came from and upload the receipt. That’s all.
             </p>
 
             {state.status === 'error' && (
@@ -564,76 +567,22 @@ function VoteFlowInner({
                 <input id="company" name="company" tabIndex={-1} autoComplete="off" />
               </div>
 
+              {/* The amount is the one shown on this page; the server recomputes it from the database price. */}
+              <input type="hidden" name="amountTransferred" value={validQty ? total : ''} />
+
               <div className="grid gap-5 sm:grid-cols-2">
-                <Field label="Full name" htmlFor="voterName" error={errors.voterName}>
-                  <Input id="voterName" name="voterName" autoComplete="name" required maxLength={100} aria-invalid={Boolean(errors.voterName)} />
-                </Field>
-                <Field label="E-mail address" htmlFor="voterEmail" error={errors.voterEmail} hint="Used to track your vote. Never shown publicly.">
-                  <Input
-                    id="voterEmail"
-                    name="voterEmail"
-                    type="email"
-                    autoComplete="email"
-                    required
-                    maxLength={254}
-                    aria-invalid={Boolean(errors.voterEmail)}
-                  />
-                </Field>
-                <Field label="Phone number" htmlFor="voterPhone" optional error={errors.voterPhone}>
-                  <Input id="voterPhone" name="voterPhone" type="tel" autoComplete="tel" maxLength={20} aria-invalid={Boolean(errors.voterPhone)} />
-                </Field>
                 <Field
                   label="Name on the paying account"
-                  htmlFor="senderAccountName"
-                  optional
-                  error={errors.senderAccountName}
-                  hint="If you paid from someone else’s account."
+                  htmlFor="voterName"
+                  error={errors.voterName}
+                  hint="As it appears on your receipt, so we can match your transfer."
                 >
-                  <Input id="senderAccountName" name="senderAccountName" maxLength={100} aria-invalid={Boolean(errors.senderAccountName)} />
+                  <Input id="voterName" name="voterName" autoComplete="name" required maxLength={100} aria-invalid={Boolean(errors.voterName)} />
+                </Field>
+                <Field label="Phone number" htmlFor="voterPhone" optional error={errors.voterPhone} hint="Only used if we need to ask about your payment.">
+                  <Input id="voterPhone" name="voterPhone" type="tel" autoComplete="tel" maxLength={20} aria-invalid={Boolean(errors.voterPhone)} />
                 </Field>
               </div>
-
-              <Field
-                label="Amount transferred (₦)"
-                htmlFor="amountTransferred"
-                error={errors.amountTransferred}
-                hint={`Must be exactly ${formatNaira(total)} for ${plural(validQty ? qty : 0)}, as shown on your receipt.`}
-              >
-                <div className="relative">
-                  <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center font-semibold text-gold-300" aria-hidden>
-                    ₦
-                  </span>
-                  <Input
-                    id="amountTransferred"
-                    name="amountTransferred"
-                    inputMode="numeric"
-                    autoComplete="off"
-                    required
-                    maxLength={13}
-                    placeholder={String(total)}
-                    className="pl-9 font-semibold tabular-nums"
-                    aria-invalid={Boolean(errors.amountTransferred)}
-                  />
-                </div>
-              </Field>
-
-              <Field
-                label="Bank transaction reference / session ID"
-                htmlFor="bankReference"
-                error={errors.bankReference}
-                hint="Copy it from your receipt. Each transfer can only be submitted once."
-              >
-                <Input
-                  id="bankReference"
-                  name="bankReference"
-                  required
-                  maxLength={64}
-                  autoComplete="off"
-                  spellCheck={false}
-                  className="font-mono tracking-wide"
-                  aria-invalid={Boolean(errors.bankReference)}
-                />
-              </Field>
 
               <div>
                 <p className="mb-1.5 text-sm font-semibold text-ivory/90">Transfer receipt</p>
@@ -647,6 +596,25 @@ function VoteFlowInner({
                   disabled={pending}
                 />
               </div>
+
+              <details className="group rounded-2xl border border-white/10 bg-ink-950/40 p-4" open={Boolean(errors.bankReference)}>
+                <summary className="cursor-pointer text-sm font-semibold text-ivory/80">
+                  Transaction reference / session ID <span className="font-normal text-smoke">(optional)</span>
+                </summary>
+                <div className="mt-3">
+                  <Field label="Transaction reference" htmlFor="bankReference" error={errors.bankReference} hint="If your receipt shows one, it helps us verify faster.">
+                    <Input
+                      id="bankReference"
+                      name="bankReference"
+                      maxLength={64}
+                      autoComplete="off"
+                      spellCheck={false}
+                      className="font-mono tracking-wide"
+                      aria-invalid={Boolean(errors.bankReference)}
+                    />
+                  </Field>
+                </div>
+              </details>
 
               <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-white/10 bg-ink-950/50 p-4">
                 <input type="checkbox" name="agree" value="on" required className="mt-1 size-4 shrink-0 accent-[#d4af37]" />

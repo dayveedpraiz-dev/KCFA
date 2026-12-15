@@ -15,7 +15,7 @@ const PRICES = [1, 5, 10, 50, 100]
 const DOS = [
   'Pay into the account shown on your chosen nominee’s voting page.',
   'Transfer the exact total shown — no more, no less.',
-  'Add your KCFA payment reference to the transfer narration.',
+  'Enter the name on the account you paid from, so we can match your transfer.',
   'Upload a clear screenshot or PDF of the successful receipt.',
 ]
 const DONTS = [

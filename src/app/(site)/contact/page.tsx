@@ -127,7 +127,7 @@ export default function ContactPage() {
               </h3>
               <p className="mt-2 text-sm leading-relaxed text-mist">
                 Include your <strong className="text-ivory">KCFA payment reference</strong> (for example KCFA-7Q2M9XKD) and the
-                e-mail you used. You can also check the status yourself on{' '}
+                name on the paying account. You can also check the status yourself on{' '}
                 <Link href="/track" className="font-semibold text-gold-300 underline-offset-4 hover:underline">
                   Track My Vote
                 </Link>

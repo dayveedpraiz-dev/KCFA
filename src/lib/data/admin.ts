@@ -99,7 +99,7 @@ export async function listTransactions(opts: {
   if (q) {
     const like = `%${q}%`
     query = query.or(
-      `reference_code.ilike.${like},bank_reference.ilike.${like},voter_name.ilike.${like},voter_email.ilike.${like}`,
+      `reference_code.ilike.${like},bank_reference.ilike.${like},voter_name.ilike.${like},voter_email.ilike.${like},voter_phone.ilike.${like}`,
     )
   }
   // Oldest pending first (a fair queue); everything else newest first.
@@ -119,6 +119,7 @@ export async function getTransaction(id: string): Promise<VoteTransaction | null
 
 /** Other submissions sharing the same bank reference (fraud signal). */
 export async function findSameBankReference(tx: VoteTransaction): Promise<VoteTransaction[]> {
+  if (!tx.bank_reference) return []
   const supabase = await createSessionClient()
   const normalized = tx.bank_reference.replace(/[^A-Za-z0-9]/g, '').toUpperCase()
   const { data } = await supabase

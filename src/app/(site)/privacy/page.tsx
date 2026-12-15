@@ -16,8 +16,8 @@ export default function PrivacyPage() {
 
       <LegalSection n={1} title="What we collect">
         <ul>
-          <li>Your name, e-mail address and (optionally) phone number and the name on the paying account.</li>
-          <li>The bank transaction reference and the receipt image or PDF you upload.</li>
+          <li>The name on the paying account and, if you give it, your phone number.</li>
+          <li>The receipt image or PDF you upload and, if you give it, the bank transaction reference.</li>
           <li>The nominee, number of votes and amount of each submission.</li>
           <li>
             Basic technical data used to prevent abuse: a one-way hashed version of your IP address and your browser’s user-agent.
@@ -39,7 +39,7 @@ export default function PrivacyPage() {
         <p>
           Your personal details and receipt are visible only to authorised competition administrators. Receipts are kept in
           private storage and are opened through short-lived, signed links. Leaderboards show vote totals only — never voter
-          names or e-mail addresses.
+          names or phone numbers.
         </p>
       </LegalSection>
 

@@ -126,11 +126,11 @@ export default async function PaymentsPage({ searchParams }: Props) {
                     <Link href={`/admin/payments/${t.id}`} className="font-mono text-gold-200 hover:underline">
                       {t.reference_code}
                     </Link>
-                    <p className="font-mono text-xs text-smoke">{t.bank_reference}</p>
+                    {t.bank_reference && <p className="font-mono text-xs text-smoke">{t.bank_reference}</p>}
                   </td>
                   <td className="px-4 py-3">
                     <p className="font-semibold">{t.voter_name}</p>
-                    <p className="text-xs text-smoke">{t.voter_email}</p>
+                    <p className="text-xs text-smoke">{t.voter_phone ?? t.voter_email ?? ''}</p>
                   </td>
                   <td className="px-4 py-3">{t.contestant?.name ?? '—'}</td>
                   <td className="px-4 py-3 text-right tabular-nums">{formatNumber(t.vote_quantity)}</td>

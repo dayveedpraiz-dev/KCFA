@@ -41,7 +41,7 @@ export default async function PaymentDetailPage({ params }: Props) {
 
   let approveBlocked: string | null = null
   if (settings.results_published) approveBlocked = 'Final results are published. Unpublish them on the Results page before approving more payments.'
-  else if (tx.voter_email.toLowerCase() === admin.email.toLowerCase())
+  else if (tx.voter_email && tx.voter_email.toLowerCase() === admin.email.toLowerCase())
     approveBlocked = 'This payment was submitted with your own e-mail address. Another administrator must review it.'
   else if (liveDuplicates.some((d) => d.status === 'approved'))
     approveBlocked = 'Another payment with this bank reference is already approved. This one should be rejected as a duplicate.'
@@ -131,7 +131,7 @@ export default async function PaymentDetailPage({ params }: Props) {
                 {tx.payment_account_name}
               </Row>
               <Row label="Bank ref / session" mono>
-                {tx.bank_reference}
+                {tx.bank_reference ?? 'Not given: check the receipt'}
               </Row>
               <Row label="Submitted">{formatDateTime(tx.submitted_at)}</Row>
             </dl>
@@ -139,10 +139,12 @@ export default async function PaymentDetailPage({ params }: Props) {
 
           <Panel title="Voter">
             <dl className="divide-y divide-white/[0.05]">
-              <Row label="Name">{tx.voter_name}</Row>
-              <Row label="E-mail">{tx.voter_email}</Row>
+              <Row label="Paying account name">{tx.voter_name}</Row>
+              {tx.sender_account_name && tx.sender_account_name !== tx.voter_name && (
+                <Row label="Sender account">{tx.sender_account_name}</Row>
+              )}
               <Row label="Phone">{tx.voter_phone ?? '—'}</Row>
-              <Row label="Paying account">{tx.sender_account_name ?? '—'}</Row>
+              {tx.voter_email && <Row label="E-mail">{tx.voter_email}</Row>}
               <Row label="Device">
                 <span className="text-xs font-normal text-mist">{tx.user_agent ?? '—'}</span>
               </Row>

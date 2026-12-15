@@ -30,8 +30,8 @@ export const voteSubmissionSchema = z.object({
       .refine((n) => n > 0, 'Enter the amount you transferred'),
   ),
   referenceCode: z.string().trim().toUpperCase().regex(REFERENCE_CODE_PATTERN, 'Invalid payment reference'),
-  voterName: trimmed(2, 100, 'Full name'),
-  voterEmail: z.string().trim().toLowerCase().pipe(z.email('Enter a valid e-mail address')),
+  /** The name on the account the money was sent from (matches the bank alert). */
+  voterName: trimmed(2, 100, 'Name on the paying account'),
   voterPhone: z
     .string()
     .trim()
@@ -40,12 +40,14 @@ export const voteSubmissionSchema = z.object({
     .refine((v) => !v || /^\+?[0-9 ()-]{7,20}$/.test(v), 'Enter a valid phone number')
     .transform((v) => (v ? v : undefined)),
   senderAccountName: optionalTrimmed(100, 'Sender account name'),
+  /** Optional: when given it must be usable, and it blocks a second live submission. */
   bankReference: z
     .string()
     .trim()
-    .min(4, 'Enter the transaction reference / session ID from your receipt')
     .max(64, 'Transaction reference is too long')
-    .regex(/^[A-Za-z0-9][A-Za-z0-9 \-/_.]*$/, 'Use only letters, numbers, spaces and - / _ .'),
+    .optional()
+    .refine((v) => !v || (v.replace(/[^A-Za-z0-9]/g, '').length >= 4 && /^[A-Za-z0-9][A-Za-z0-9 \-/_.]*$/.test(v)), 'Use only letters, numbers, spaces and - / _ .')
+    .transform((v) => (v ? v : undefined)),
   agree: z.literal('on', { error: 'Please confirm the declaration to continue' }),
 })
 
@@ -53,7 +55,6 @@ export type VoteSubmissionInput = z.infer<typeof voteSubmissionSchema>
 
 export const statusLookupSchema = z.object({
   referenceCode: z.string().trim().toUpperCase().regex(REFERENCE_CODE_PATTERN, 'Enter a reference like KCFA-AB12CD34'),
-  email: z.string().trim().toLowerCase().pipe(z.email('Enter the e-mail you used when voting')),
 })
 
 const slug = z

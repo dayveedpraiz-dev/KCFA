@@ -51,9 +51,6 @@ export function TrackForm({ initialReference }: { initialReference: string }) {
             aria-invalid={Boolean(errors.referenceCode)}
           />
         </Field>
-        <Field label="E-mail you used" htmlFor="email" error={errors.email}>
-          <Input id="email" name="email" type="email" autoComplete="email" required aria-invalid={Boolean(errors.email)} />
-        </Field>
         <Button type="submit" variant="gold" className="w-full" loading={pending}>
           Check status
         </Button>
@@ -124,7 +121,7 @@ export function TrackForm({ initialReference }: { initialReference: string }) {
             <SearchX className="size-10 text-smoke" aria-hidden />
             <p className="mt-4 font-display text-2xl uppercase">No submission found</p>
             <p className="mt-2 max-w-sm text-sm text-mist">
-              Check that the reference and e-mail match exactly what you entered when you submitted your receipt.
+              Check the reference matches the one shown after you submitted your receipt (it starts with KCFA-).
             </p>
           </div>
         ) : (

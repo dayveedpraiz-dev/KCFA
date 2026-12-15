@@ -26,7 +26,7 @@ export default function TrackPage({ searchParams }: Props) {
         eyebrow="Vote status"
         title="Track"
         accent="my vote"
-        description="Enter the payment reference you received after submitting your receipt, together with your e-mail address."
+        description="Enter the payment reference you received after submitting your receipt."
       />
       <section className="py-14">
         <Container>
