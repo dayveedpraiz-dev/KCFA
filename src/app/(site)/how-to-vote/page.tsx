@@ -22,7 +22,7 @@ const DONTS = [
   'Don’t pay into account numbers sent to you privately.',
   'Don’t reuse one bank receipt for more than one submission.',
   'Don’t upload edited, cropped-out or pending transfer receipts.',
-  'Don’t pay while voting is closed — those payments can’t be counted.',
+  'Don’t pay before voting opens or after it closes — those payments can’t be counted.',
 ]
 
 export default function HowToVotePage() {

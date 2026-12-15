@@ -82,7 +82,7 @@ export default async function ResultsPage() {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           label="Voting status"
-          value={phase === 'open' ? 'Open' : phase === 'not_started' ? 'Scheduled' : phase === 'results' ? 'Final' : 'Closed'}
+          value={phase === 'open' ? 'Open' : phase === 'not_started' ? (settings.voting_open ? 'Scheduled' : 'Not open yet') : phase === 'results' ? 'Final' : 'Closed'}
           tone={phase === 'open' ? 'green' : phase === 'results' ? 'gold' : 'default'}
           hint={settings.voting_closes_at ? `Closes ${formatDateTime(settings.voting_closes_at)}` : 'No closing time set'}
         />

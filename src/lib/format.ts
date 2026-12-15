@@ -98,12 +98,23 @@ export function rankContestants<T extends Contestant>(list: T[]): (T & { rank: n
 
 export type VotingPhase = 'open' | 'not_started' | 'closed' | 'results'
 
+/**
+ * 'closed' means voting has really ended: its closing time has passed
+ * (closing running voting from the dashboard records that time). Voting that
+ * is switched off but has never closed reads as 'not_started', so the site
+ * never tells visitors voting has ended before it has begun.
+ */
 export function getVotingPhase(settings: CompetitionSettings, now: number = Date.now()): VotingPhase {
   if (settings.results_published) return 'results'
-  if (!settings.voting_open) return 'closed'
-  if (settings.voting_starts_at && now < new Date(settings.voting_starts_at).getTime()) return 'not_started'
   if (settings.voting_closes_at && now >= new Date(settings.voting_closes_at).getTime()) return 'closed'
+  if (!settings.voting_open) return 'not_started'
+  if (settings.voting_starts_at && now < new Date(settings.voting_starts_at).getTime()) return 'not_started'
   return 'open'
+}
+
+/** True while voting is switched on and its start time (if any) has passed. */
+export function votingHasBegun(settings: CompetitionSettings, now: number = Date.now()): boolean {
+  return settings.voting_open && (!settings.voting_starts_at || now >= new Date(settings.voting_starts_at).getTime())
 }
 
 export function initials(name: string): string {

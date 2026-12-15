@@ -66,6 +66,8 @@ async function VoteLoader({ params }: Props) {
           >
             {phase === 'not_started' && settings.voting_starts_at ? (
               <p>Voting starts on {formatDateTime(settings.voting_starts_at)}. Please do not send any payment before then.</p>
+            ) : phase === 'not_started' ? (
+              <p>Voting has not opened yet. Please do not send any payment until it opens.</p>
             ) : phase === 'results' ? (
               <p>Voting has ended and the final results have been published. Thank you for taking part!</p>
             ) : (
