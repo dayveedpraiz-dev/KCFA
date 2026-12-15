@@ -10,7 +10,8 @@ import { NextResponse, type NextRequest } from 'next/server'
 export async function proxy(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-  const isLogin = request.nextUrl.pathname === '/admin/login'
+  // The setup page checks for itself whether it may be used (see lib/admin/setup.ts).
+  const isLogin = request.nextUrl.pathname === '/admin/login' || request.nextUrl.pathname === '/admin/setup'
   if (!url || !key) return NextResponse.next()
 
   let response = NextResponse.next({ request })
