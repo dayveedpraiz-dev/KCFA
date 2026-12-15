@@ -320,7 +320,8 @@ await test('security: admins cannot edit vote totals directly (column privilege)
 })
 
 await test('security: even the service role cannot change vote totals outside approval', async () => {
-  await expectError(as('service_role', null, `update public.contestants set total_votes = 5000 where id = $1`, [IDS.sanky]), 'VOTE_COUNT_LOCKED')
+  // The server role has no direct write access to nominees at all (see 20261215 migration).
+  await expectError(as('service_role', null, `update public.contestants set total_votes = 5000 where id = $1`, [IDS.sanky]), 'permission denied')
   assert((await votesOf(IDS.sanky)) === 0, 'Sanky must still have 0')
 })
 
@@ -517,6 +518,19 @@ await test('security: visitors cannot approve, reject or read dashboard stats', 
   await expectError(as('anon', null, 'select public.admin_dashboard_stats()'), 'permission denied')
   await expectError(as('anon', null, `update public.vote_transactions set status = 'approved' where id = $1`, [t.id]), 'permission denied')
   await expectError(as('authenticated', USERS.stranger, `update public.vote_transactions set status = 'approved' where id = $1 returning id`, [t.id]), 'permission denied')
+})
+
+await test('server role: can read and save admins (one-time /admin/setup) and read nominees', async () => {
+  const count = await as('service_role', null, `select count(*)::int as n from public.admin_users where role = 'super_admin' and is_active`)
+  assert(count.rows[0].n >= 1, 'service role should see the existing super admin')
+  const names = await as('service_role', null, `select name from public.contestants where id = $1`, [IDS.sanky])
+  assert(names.rows.length === 1, 'service role should read a nominee name')
+  await as('service_role', null, `update public.admin_users set full_name = full_name where user_id = $1`, [USERS.superAdmin.sub])
+})
+
+await test('server role: still cannot read payments or the audit log directly', async () => {
+  await expectError(as('service_role', null, 'select id from public.vote_transactions limit 1'), 'permission denied')
+  await expectError(as('service_role', null, 'select id from public.admin_audit_log limit 1'), 'permission denied')
 })
 
 console.log(results.join('\n'))
