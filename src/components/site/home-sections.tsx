@@ -1,6 +1,5 @@
 import { ArrowRight, Trophy } from 'lucide-react'
-import Link from 'next/link'
-import { NomineeCard, NomineePhoto } from '@/components/site/nominee-card'
+import { NomineeCard } from '@/components/site/nominee-card'
 import { LiveLeaderboard } from '@/components/site/live-leaderboard'
 import { PosterDeck } from '@/components/site/poster-deck'
 import { Star } from '@/components/site/icons'
@@ -49,45 +48,6 @@ export async function HeroPosters() {
     })
   if (posters.length === 0) return null
   return <PosterDeck posters={posters} priority />
-}
-
-// ------------------------------------------------ Hero live top three
-export async function HeroTopThree() {
-  const [contestants, settings] = await Promise.all([getContestants(), getSettings()])
-  // Nothing to rank until the first payment is approved.
-  if (!contestants.some((c) => c.total_votes > 0)) return null
-  const top = rankContestants(contestants).slice(0, 3)
-  return (
-    <div className="rounded-2xl border border-gold-500/25 bg-ink-950/80 p-4 shadow-2xl backdrop-blur-xl">
-      <div className="flex items-center justify-between">
-        <p className="text-[0.65rem] font-bold uppercase tracking-[0.3em] text-gold-300">
-          {settings.results_published ? 'Final results' : 'Top nominees'}
-        </p>
-        {!settings.results_published && <LiveDot label="Live" />}
-      </div>
-      {top.length === 0 ? (
-        <p className="mt-3 text-sm text-mist">Nominees coming soon.</p>
-      ) : (
-        <ol className="mt-3 space-y-2.5">
-          {top.map((c) => (
-            <li key={c.id}>
-              <Link href={`/nominees/${c.slug}`} className="flex items-center gap-3 rounded-xl p-1.5 transition-colors hover:bg-white/5">
-                <span className="w-5 text-center font-display text-lg text-gold-400">{c.total_votes > 0 ? c.rank : '–'}</span>
-                <span className="relative size-10 shrink-0 overflow-hidden rounded-lg">
-                  <NomineePhoto contestant={c} sizes="40px" />
-                </span>
-                <span className="min-w-0 flex-1 truncate text-sm font-semibold">{c.name}</span>
-                <span className="font-display text-base text-gold-200 tabular-nums">{formatNumber(c.total_votes)}</span>
-              </Link>
-            </li>
-          ))}
-        </ol>
-      )}
-      <Link href="/leaderboard" className="mt-3 flex items-center justify-center gap-1.5 rounded-xl border border-white/10 py-2 text-xs font-semibold text-ivory/70 hover:text-gold-200">
-        Full leaderboard <ArrowRight className="size-3.5" aria-hidden />
-      </Link>
-    </div>
-  )
 }
 
 // ---------------------------------------------------------- Marquee
