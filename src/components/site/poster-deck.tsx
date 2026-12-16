@@ -38,7 +38,7 @@ export function PosterDeck({ posters, priority = false }: { posters: DeckPoster[
 
   return (
     <div
-      className="relative"
+      className="relative isolate"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocusCapture={() => setPaused(true)}

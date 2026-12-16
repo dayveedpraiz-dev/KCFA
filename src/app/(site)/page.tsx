@@ -96,7 +96,7 @@ export default function HomePage() {
                 <Suspense fallback={<Skeleton className="mx-auto aspect-[900/1150] w-[78%] max-w-[23rem] rounded-[1.1rem]" />}>
                   <HeroPosters />
                 </Suspense>
-                <div className="relative mx-auto mt-8 w-full max-w-xs lg:absolute lg:-bottom-2 lg:-left-12 lg:mt-0">
+                <div className="relative z-10 mx-auto mt-8 w-full max-w-xs lg:absolute lg:-bottom-2 lg:-left-12 lg:mt-0">
                   <Suspense fallback={null}>
                     <HeroTopThree />
                   </Suspense>
